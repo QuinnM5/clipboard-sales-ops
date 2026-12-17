@@ -5,7 +5,7 @@ Reconciles a CRM sandbox (~120 accounts, some stale, duplicated or mislabeled) a
 **Rule above all others:** nothing is written to the CRM unless a person approves a card in the review app that shows exactly what will be sent.
 
 - Plan and decisions: [ARCHITECTURE.md](ARCHITECTURE.md)
-- Write-up: [WRITEUP.md](WRITEUP.md) (half page; detail in [docs/DETAILS.md](docs/DETAILS.md))
+- Write-up: [WRITEUP.md](WRITEUP.md) (three parts, half page; detail in [docs/DETAILS.md](docs/DETAILS.md))
 - Test plan: [TESTING.md](TESTING.md)
 
 ## Run it

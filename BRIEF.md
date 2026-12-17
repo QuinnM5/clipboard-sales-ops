@@ -31,3 +31,7 @@ Record a short demo while you review (~2 min): show a few proposals with evidenc
 One SOP you must follow. Some facilities have billing history with us, and every account carries lifetime_revenue and outstanding_ar fields. When an account needs to move to a different parent, check them first. If the account has revenue history AND outstanding AR greater than zero, our billing team needs the old account preserved, so you must NOT change its parent. Instead, leave the existing account exactly as it is, create a new account for the facility under the correct parent, and set chow_current_account on the OLD account to the new account's id (CHOW stands for change of ownership). If the account has no revenue history, or no outstanding AR, re-parent the existing account directly. Handling this correctly matters as much as the matching itself.
 
 Other: use any AI tools (they want to see how well you direct and check them). No LLM needed inside the pipeline. ~2 focused hours; report actual time honestly. Nothing hosted; live 45-min walkthrough from your machine including a small live change to the system.
+
+## Submission form: write-up field (verbatim)
+
+"Writeup · your matching approach, how you used AI tools, what you'd build next". Half a page is plenty (stay under it).
