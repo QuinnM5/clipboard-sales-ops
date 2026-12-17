@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{% block title %}Bellhaven Reconciliation{% endblock %}</title>
+<style>
+  :root { --ink:#1d2433; --muted:#667085; --line:#e4e7ec; --bg:#f7f8fa; --card:#fff;
+          --blue:#2457d6; --green:#127a45; --greenbg:#e7f6ee; --red:#b42318; --redbg:#fdeceb;
+          --amber:#9a6700; --amberbg:#fff6dc; --grey:#475467; --greybg:#f2f4f7; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#0f1b3d; color:#fff; padding:14px 28px; display:flex; align-items:center; gap:28px; }
+  header .brand { font-weight:600; letter-spacing:.01em; }
+  header nav a { color:#c9d3ee; text-decoration:none; margin-right:18px; font-size:14px; }
+  header nav a.on, header nav a:hover { color:#fff; }
+  main { max-width:1180px; margin:0 auto; padding:26px 28px 80px; }
+  h1 { font-size:24px; margin:0 0 4px; } h2 { font-size:17px; margin:26px 0 10px; } .sub { color:var(--muted); margin:0 0 18px; }
+  a { color:var(--blue); }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin-bottom:16px; }
+  .grid4 { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; } .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  .stat .n { font-size:32px; font-weight:650; } .stat .l { color:var(--muted); font-size:13px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; font-size:14px; }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; background:#fafbfc; }
+  .chip { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:600; margin:1px 4px 1px 0; background:var(--greybg); color:var(--grey); white-space:nowrap; }
+  .c-MATCH_OK, .c-applied, .c-high { background:var(--greenbg); color:var(--green); }
+  .c-MATCH_NEEDS_FIX, .c-medium, .c-waiting { background:var(--amberbg); color:var(--amber); }
+  .c-NO_CRM_ACCOUNT, .c-CREATE { background:#e8efff; color:var(--blue); }
+  .c-NOT_ON_WEBSITE, .c-rejected, .c-low, .c-stale, .c-approved_failed, .c-partial, .c-BLOCKED { background:var(--redbg); color:var(--red); }
+  .c-CHOW_NEW, .c-CHOW_LINK { background:#f1e8ff; color:#6c2bd9; }
+  .qcard { display:block; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 18px; margin-bottom:10px; text-decoration:none; color:inherit; }
+  .qcard:hover { border-color:#b9c6ea; box-shadow:0 1px 6px rgba(16,24,40,.06); }
+  .qcard .t { font-weight:600; } .qcard .s { color:var(--muted); font-size:14px; margin-top:2px; }
+  .diff td.old { color:var(--red); text-decoration:line-through; } .diff td.new { color:var(--green); font-weight:600; }
+  .diff tr.same td { color:var(--muted); }
+  pre { background:#0f172a; color:#e2e8f0; padding:12px 14px; border-radius:8px; overflow:auto; font-size:12.5px; margin:6px 0 12px; white-space:pre-wrap; }
+  .sop { border-left:4px solid #6c2bd9; background:#faf6ff; padding:12px 16px; border-radius:6px; }
+  .actions { display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap; }
+  .actions form { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  input[type=text] { padding:7px 10px; border:1px solid #cfd4dc; border-radius:7px; font:inherit; width:220px; }
+  button { font:inherit; font-weight:600; border:0; border-radius:8px; padding:9px 18px; cursor:pointer; }
+  .approve { background:var(--green); color:#fff; } .reject { background:#fff; color:var(--red); border:1px solid #f2b8b5; }
+  .run { background:var(--blue); color:#fff; } button:disabled { opacity:.45; cursor:not-allowed; }
+  .banner { padding:12px 16px; border-radius:8px; margin-bottom:16px; font-weight:500; }
+  .banner.ok { background:var(--greenbg); color:var(--green); } .banner.bad { background:var(--redbg); color:var(--red); } .banner.info { background:#e8efff; color:var(--blue); }
+  .muted { color:var(--muted); } .small { font-size:13px; } .mono { font-family:ui-monospace, Menlo, monospace; font-size:13px; }
+  dl.kv { display:grid; grid-template-columns:150px 1fr; gap:4px 12px; margin:0; } dl.kv dt { color:var(--muted); font-size:13px; } dl.kv dd { margin:0; }
+  .filters a { margin-right:6px; text-decoration:none; }
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">Bellhaven ⇄ CRM Reconciliation</span>
+  <nav>
+    <a href="/" class="{{ 'on' if request.path == '/' }}">Overview</a>
+    <a href="/classification" class="{{ 'on' if request.path.startswith('/classification') }}">Classification</a>
+    <a href="/queue" class="{{ 'on' if request.path.startswith('/queue') or request.path.startswith('/card') }}">Review queue</a>
+    <a href="/activity" class="{{ 'on' if request.path.startswith('/activity') }}">Activity</a>
+  </nav>
+</header>
+<main>{% block body %}{% endblock %}</main>
+</body>
+</html>

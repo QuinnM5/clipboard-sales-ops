@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block body %}
+{% set want = request.args.get('class') %}
+<h1>Classification</h1>
+<p class="sub">Every website location, plus every Bellhaven account the website no longer lists. Match keys: street+zip or street+city+state (high), same name in the same city (medium). Name-only lookalikes are never linked automatically.</p>
+<p class="filters small">Filter:
+  <a href="/classification" class="chip">All</a>
+  {% for c in ['MATCH_OK','MATCH_NEEDS_FIX','NO_CRM_ACCOUNT','NOT_ON_WEBSITE'] %}<a href="?class={{ c }}" class="chip c-{{ c }}">{{ c }}</a>{% endfor %}
+</p>
+<table>
+  <tr><th>Website location / account</th><th>Class</th><th>Match</th><th>Fixes</th><th>CRM account(s)</th><th>Cards</th></tr>
+  {% for r in rows if not want or r['class'] == want %}
+  <tr>
+    <td>{% if r.slug %}<a href="/site/{{ r.slug }}" target="_blank">{{ r.name }}</a>{% else %}{{ r.name }} <span class="muted small">(CRM only)</span>{% endif %}
+        <div class="muted small">{{ r.city }}, {{ r.state }}</div></td>
+    <td><span class="chip c-{{ r['class'] }}">{{ r['class'] }}</span>{% if r.detail %}<div class="muted small">{{ r.detail }}</div>{% endif %}</td>
+    <td>{% if r.match_confidence %}<span class="chip c-{{ r.match_confidence }}">{{ r.match_confidence }}</span>{% endif %}</td>
+    <td>{% for f in r.fixes %}<span class="chip">{{ f }}</span>{% endfor %}</td>
+    <td class="small">
+      {% if r.kept_account %}<a href="/crm/{{ r.kept_account }}" target="_blank">{{ accts.get(r.kept_account, {}).get('name', r.kept_account) }}</a>{% endif %}
+      {% for o in r.other_accounts %}<div class="muted">+ <a href="/crm/{{ o }}" target="_blank">{{ accts.get(o, {}).get('name', o) }}</a></div>{% endfor %}
+      {% for l in r.lookalikes %}<div class="muted">lookalike: {{ accts.get(l, {}).get('name', l) }} ({{ accts.get(l, {}).get('billing_city') }})</div>{% endfor %}
+    </td>
+    <td class="small">{% for pid in r.proposal_ids %}{% set p = by_id.get(pid) %}<div><a href="/card/{{ pid }}">{{ p.type if p else pid }}</a>{% if p and p.decision %} <span class="chip c-{{ p.decision }}">{{ p.decision }}</span>{% endif %}</div>{% endfor %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

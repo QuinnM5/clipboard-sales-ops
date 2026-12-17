@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Overview</h1>
+<p class="sub">Bellhaven website vs CRM. Last pipeline run: <b>{{ last_run or "never" }}</b>. Nothing is written to the CRM without an approved card.</p>
+
+{% if run_output %}
+<div class="banner {{ 'bad' if 'FAILED' in run_output else 'info' }}"><b>Pipeline run:</b><pre style="background:none;color:inherit;padding:4px 0 0;margin:0">{{ run_output }}</pre></div>
+{% endif %}
+
+<h2>Classification (the brief's four buckets)</h2>
+<div class="grid4">
+  <a class="stat" href="/classification?class=MATCH_OK" style="text-decoration:none;color:inherit"><div class="n" style="color:var(--green)">{{ buckets.MATCH_OK }}</div><div class="l">Confident match: linked, nothing to change</div></a>
+  <a class="stat" href="/classification?class=MATCH_NEEDS_FIX" style="text-decoration:none;color:inherit"><div class="n" style="color:var(--amber)">{{ buckets.MATCH_NEEDS_FIX }}</div><div class="l">Match that needs a fix</div></a>
+  <a class="stat" href="/classification?class=NO_CRM_ACCOUNT" style="text-decoration:none;color:inherit"><div class="n" style="color:var(--blue)">{{ buckets.NO_CRM_ACCOUNT }}</div><div class="l">On the website, no CRM account yet</div></a>
+  <a class="stat" href="/classification?class=NOT_ON_WEBSITE" style="text-decoration:none;color:inherit"><div class="n" style="color:var(--red)">{{ buckets.NOT_ON_WEBSITE }}</div><div class="l">Under Bellhaven, not on the website</div></a>
+</div>
+
+<h2>Review queue</h2>
+<div class="grid4">
+  <div class="stat"><div class="n">{{ counts.ready }}</div><div class="l">Ready for review</div></div>
+  <div class="stat"><div class="n">{{ counts.waiting }}</div><div class="l">Waiting on another card</div></div>
+  <div class="stat"><div class="n" style="color:var(--green)">{{ counts.applied }}</div><div class="l">Approved and written</div></div>
+  <div class="stat"><div class="n" style="color:var(--red)">{{ counts.rejected }}</div><div class="l">Rejected</div></div>
+</div>
+{% if counts.needs_retry %}<p class="banner bad">{{ counts.needs_retry }} card(s) failed or went stale and need a new decision.</p>{% endif %}
+
+<div class="panel" style="margin-top:20px; display:flex; justify-content:space-between; align-items:center">
+  <div><b>Run the daily pipeline now</b><div class="muted small">Pull CRM → crawl website → match → propose. Read-only: it never writes to the CRM. Decided cards are not proposed again.</div></div>
+  <form method="post" action="/run"><button class="run">Run pipeline now</button></form>
+</div>
+<p><a href="/queue">Go to the review queue →</a></p>
+{% endblock %}

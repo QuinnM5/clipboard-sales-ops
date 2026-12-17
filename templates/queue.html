@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Review queue</h1>
+<p class="sub">{{ cards|length }} open card{{ '' if cards|length == 1 else 's' }}. Each card shows its evidence and the exact API calls it would make. Nothing is written until you approve it.</p>
+<p class="filters small"><a href="/queue" class="chip">All</a>{% for t in types %}<a href="?type={{ t }}" class="chip c-{{ t }}">{{ t }}</a>{% endfor %}</p>
+{% for p in cards %}
+<a class="qcard" href="/card/{{ p.id }}">
+  <span class="chip c-{{ p.type }}">{{ p.type }}</span>
+  {% for s in p.subtypes %}<span class="chip">{{ s }}</span>{% endfor %}
+  {% if p.confidence %}<span class="chip c-{{ p.confidence }}">{{ p.confidence }} confidence</span>{% endif %}
+  {% if p.waiting_on %}<span class="chip c-waiting">waiting on another card</span>{% endif %}
+  {% if p.blocked_by %}<span class="chip c-stale">blocked</span>{% endif %}
+  {% if p.decision %}<span class="chip c-{{ p.decision }}">last attempt: {{ p.decision }}</span>{% endif %}
+  <div class="t" style="margin-top:6px">{{ p.title }}</div>
+  <div class="s">{{ p.summary }}</div>
+</a>
+{% else %}
+<div class="panel">Queue is empty. Every proposed change has been decided.</div>
+{% endfor %}
+{% endblock %}

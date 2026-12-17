@@ -1,0 +1,29 @@
+# Production-style alternative to deploy/crontab.txt. NOT enabled: the schedule is commented out.
+# Moving to this means moving state/decisions.jsonl to one shared place (a small database, or a
+# committed file the review app pulls before every session) so there is only one decision log.
+name: daily-reconcile
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "0 11 * * *"   # 06:00 ET
+jobs:
+  propose:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - name: Run the read-only daily job
+        env:
+          BH_TOKEN: ${{ secrets.BH_TOKEN }}
+          PY: python
+        run: ./run_daily.sh
+      - name: Commit the new proposals (never CRM writes)
+        run: |
+          git config user.name "reconcile-bot"
+          git config user.email "reconcile-bot@users.noreply.github.com"
+          git add out/
+          git diff --cached --quiet || git commit -m "Daily reconcile proposals" && git push

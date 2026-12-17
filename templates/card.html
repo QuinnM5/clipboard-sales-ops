@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}{{ p.title }}{% endblock %}
+{% block body %}
+{% macro acct_link(aid) %}{% if aid and not aid.startswith('{{') %}<a href="/crm/{{ aid }}" target="_blank">{{ accts.get(aid, {}).get('name', aid) }}</a> <span class="mono muted">{{ aid }}</span>{% else %}<i>new account (created in step 1)</i>{% endif %}{% endmacro %}
+{% macro money(v) %}{% if v is number %}${{ "{:,.0f}".format(v) }}{% else %}{{ v }}{% endif %}{% endmacro %}
+
+<p class="small"><a href="/queue">← Review queue</a></p>
+
+{% if result %}
+  {% set ok = result.outcome in ['applied', 'rejected'] %}
+  <div class="banner {{ 'ok' if ok else 'bad' }}">
+    {% if result.outcome == 'applied' %}✓ Approved and written to the CRM.{% elif result.outcome == 'rejected' %}✓ Rejected. Nothing was written, and this card won't be proposed again.{% else %}✗ {{ result.outcome }}: {{ result.error or result.note }}{% endif %}
+    {% if result.detail %}<div class="small">{{ result.detail }}</div>{% endif %}
+    {% if result.outcome == 'applied' %}
+      <div class="small" style="margin-top:6px">See it in the CRM browser:
+        {% for s in p.steps %}{% if s.method == 'PATCH' %}<a href="/crm/{{ s.account_id if not s.account_id.startswith('{{') }}" target="_blank">{{ accts.get(s.account_id, {}).get('name', s.account_id) }}</a> · {% endif %}{% endfor %}
+        {% for k, v in (result.created or {}).items() %}<a href="/crm/{{ v }}" target="_blank">new account {{ v }}</a> · {% endfor %}
+        {% if p.type in ['REPARENT','CHOW_NEW','CREATE'] %}<a href="/crm/0015QAPLGS3FVYEEEM" target="_blank">Bellhaven parent (child list)</a>{% endif %}
+      </div>
+    {% endif %}
+  </div>
+{% endif %}
+
+<div>
+  <span class="chip c-{{ p.type }}">{{ p.type }}</span>
+  {% for s in p.subtypes %}<span class="chip">{{ s }}</span>{% endfor %}
+  {% if p.confidence %}<span class="chip c-{{ p.confidence }}">{{ p.confidence }} confidence match</span>{% endif %}
+  {% if p.decision %}<span class="chip c-{{ p.decision }}">{{ p.decision }}</span>{% endif %}
+  <span class="muted small mono">card {{ p.id }}</span>
+</div>
+<h1 style="margin-top:8px">{{ p.title }}</h1>
+<p class="sub">{{ p.summary }}</p>
+
+{% if p.evidence.chow_check %}{% set c = p.evidence.chow_check %}
+<div class="sop" style="margin-bottom:16px">
+  <b>SOP check (change of ownership):</b> lifetime revenue {{ money(c.revenue) }}, outstanding AR {{ money(c.ar) }}
+  → {% if c.needs_chow %}<b>both &gt; 0</b>{% elif c.needs_chow is none %}<b>unreadable</b>{% else %}<b>not both &gt; 0</b>{% endif %}.
+  <div>{{ c.why }}</div>
+</div>
+{% endif %}
+
+<h2>What changes</h2>
+{% for s in p.steps %}
+<div class="panel">
+  <div class="small muted">Step {{ loop.index }} of {{ p.steps|length }} · <span class="mono">{{ s.method }} {{ s.path }}</span></div>
+  {% if s.method == 'POST' %}
+    <div style="margin:6px 0"><b>Create a new account</b></div>
+    <table class="diff"><tr><th>Field</th><th>New value</th></tr>
+    {% for k, v in s.body.items() %}<tr><td>{{ k }}</td><td class="new">{{ v }}</td></tr>{% endfor %}</table>
+  {% else %}
+    <div style="margin:6px 0"><b>Update</b> {{ acct_link(s.account_id) }}</div>
+    {% set before = p.before.get(s.account_id, {}) %}
+    <table class="diff"><tr><th>Field</th><th>Current</th><th>Proposed</th></tr>
+    {% for k, v in s.body.items() %}
+      <tr><td>{{ k }}</td>
+        <td class="old">{{ before.get(k) if before.get(k) not in [None, ''] else '—' }}</td>
+        <td class="new">{% if v is string and v.startswith('{{') %}ID of the new account from step 1{% else %}{{ v }}{% endif %}</td></tr>
+    {% endfor %}
+    {% if p.type in ['CHOW_NEW', 'CHOW_LINK'] %}<tr class="same"><td colspan="3">Every other field on this account stays exactly as it is (SOP).</td></tr>{% endif %}
+    </table>
+  {% endif %}
+</div>
+{% else %}
+<div class="panel muted">This card writes nothing to the CRM.{% if p.type == 'POSSIBLE_MATCH' %} Approve records "same facility" (the next pipeline run then proposes the real fix); Reject records "different facility" so it's never asked again.{% endif %}</div>
+{% endfor %}
+
+<h2>Evidence</h2>
+<div class="grid2">
+  {% set w = p.evidence.website %}
+  {% if w %}
+  <div class="panel">
+    <b>Bellhaven website</b> · <a href="/site/{{ p.location_slug }}" target="_blank">open page</a>
+    <dl class="kv" style="margin-top:8px">
+      <dt>Name</dt><dd>{{ w.name }}</dd>
+      <dt>Address</dt><dd>{{ w.street }}, {{ w.city }}, {{ w.state }} {{ w.zip }}</dd>
+      <dt>Care offerings</dt><dd>{{ w.care_offerings|join(', ') }}</dd>
+      <dt>Administrator</dt><dd>{{ w.administrator }}</dd>
+      <dt>Phone</dt><dd>{{ w.phone }} <span class="muted small">(reference only, not used to match)</span></dd>
+    </dl>
+  </div>
+  {% endif %}
+  {% set la = p.evidence.lookalike %}
+  {% if la %}
+  <div class="panel">
+    <b>CRM lookalike</b> · {{ acct_link(la.account_id) }}
+    <dl class="kv" style="margin-top:8px">
+      <dt>Name</dt><dd>{{ la.name }}</dd>
+      <dt>Address</dt><dd>{{ la.billing_street }}, {{ la.billing_city }}, {{ la.billing_state }} {{ la.billing_zip }}</dd>
+      <dt>Operator</dt><dd>{{ la.parent_name or 'no parent' }}</dd>
+      <dt>Care type</dt><dd>{{ la.care_type }}</dd>
+      <dt>Contacts</dt><dd>{% for c in la.contacts %}{{ c.name }} ({{ c.title }}){% if not loop.last %}, {% endif %}{% else %}—{% endfor %}</dd>
+      <dt>Phone</dt><dd>{{ la.phone }}</dd>
+    </dl>
+  </div>
+  {% endif %}
+  {% for a in [p.evidence.account, p.evidence.buyer] if a %}
+  <div class="panel">
+    <b>{{ 'CRM account' if loop.first and p.evidence.account else 'Other operator at the same address' }}</b> · {{ acct_link(a.account_id) }}
+    <dl class="kv" style="margin-top:8px">
+      <dt>Name</dt><dd>{{ a.name }}</dd>
+      <dt>Operator</dt><dd>{{ a.parent_name or 'no parent' }}</dd>
+      <dt>Address</dt><dd>{{ a.billing_street }}, {{ a.billing_city }}, {{ a.billing_state }} {{ a.billing_zip }}</dd>
+      <dt>Care type</dt><dd>{{ a.care_type }}</dd>
+      <dt>Revenue / AR</dt><dd>{{ money(a.lifetime_revenue) }} / {{ money(a.outstanding_ar) }}</dd>
+      <dt>Status</dt><dd>{{ a.status }}</dd>
+    </dl>
+  </div>
+  {% endfor %}
+</div>
+
+{% if p.evidence.accounts %}
+<div class="panel">
+  <b>CRM accounts linked to this location</b>{% if p.evidence.ranking %} · <span class="muted">{{ p.evidence.ranking }}</span>{% endif %}
+  <table style="margin-top:8px">
+    <tr><th>Account</th><th>Matched on</th><th>Operator</th><th>Address</th><th>Revenue / AR</th><th>Contacts</th></tr>
+    {% for a in p.evidence.accounts %}
+    <tr {% if a.account_id == p.evidence.kept %}style="background:#f3fbf6"{% endif %}>
+      <td>{{ acct_link(a.account_id) }}{% if a.account_id == p.evidence.kept %} <span class="chip c-applied">kept</span>{% endif %}</td>
+      <td>{% for k in a.match['keys'] %}<span class="chip c-{{ a.match.confidence }}">{{ k }}</span>{% endfor %}</td>
+      <td class="small">{{ a.parent_name or 'no parent' }}</td>
+      <td class="small">{{ a.billing_street }}, {{ a.billing_city }} {{ a.billing_zip }}</td>
+      <td class="small">{{ money(a.lifetime_revenue) }} / {{ money(a.outstanding_ar) }}</td>
+      <td class="small">{% for c in a.contacts %}{{ c.name }} <span class="muted">({{ c.title }})</span>{% if not loop.last %}<br>{% endif %}{% else %}—{% endfor %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+{% if p.evidence.lookalikes_ruled_out %}
+<div class="panel small"><b>Name lookalikes considered and not linked:</b>
+  {% for l in p.evidence.lookalikes_ruled_out %}<div>{{ acct_link(l.account_id) }}: {{ l.billing_street }}, {{ l.billing_city }} {{ l.billing_state }}, {{ l.parent_name or 'no parent' }}</div>{% endfor %}
+</div>
+{% endif %}
+
+{% if p.steps %}
+<h2>Exact API calls on approval</h2>
+{% for s in p.steps %}<div class="small muted">Step {{ loop.index }}</div><pre>{{ s.method }} /api/v1{{ s.path }}
+{{ json.dumps(s.body, indent=2) }}</pre>{% endfor %}
+{% endif %}
+
+<h2>Decision</h2>
+{% if p.settled %}
+  <div class="panel">This card was <span class="chip c-{{ p.decision }}">{{ p.decision }}</span>. It won't be proposed again.</div>
+{% elif p.waiting_on or p.blocked_by %}
+  <div class="panel">
+    {% for d in p.waiting_on %}<div>Waiting on card <a href="/card/{{ d }}">{{ d }}</a>. Decide that one first.</div>{% endfor %}
+    {% for b in p.blocked_by %}<div class="muted">Blocked: {{ b }}.</div>{% endfor %}
+  </div>
+{% endif %}
+{% if not p.settled %}
+<div class="actions">
+  <form method="post" action="/card/{{ p.id }}/approve">
+    <div class="small muted" style="margin-bottom:6px">Reviewer</div>
+    <input type="text" name="reviewer" value="{{ reviewer_default }}" required placeholder="Your name">
+    <button class="approve" {% if not p.approvable %}disabled{% endif %} onclick="this.disabled=true;this.form.submit()">Approve{% if p.steps %} and write{% endif %}</button>
+  </form>
+  <form method="post" action="/card/{{ p.id }}/reject">
+    <div class="small muted" style="margin-bottom:6px">Reviewer · reason (optional)</div>
+    <input type="text" name="reviewer" value="{{ reviewer_default }}" required placeholder="Your name">
+    <input type="text" name="reason" placeholder="Why reject?">
+    <button class="reject" {% if p.type == 'BLOCKED' and false %}disabled{% endif %}>Reject</button>
+  </form>
+</div>
+{% endif %}
+
+{% if history %}
+<h2>History</h2>
+<table><tr><th>When</th><th>Outcome</th><th>Reviewer</th><th>Detail</th></tr>
+{% for r in history if r.outcome != 'progress' %}<tr><td class="small mono">{{ r.ts }}</td><td><span class="chip c-{{ r.outcome }}">{{ r.outcome }}</span></td><td>{{ r.reviewer }}</td><td class="small">{{ r.reason or r.error or r.detail or '' }}</td></tr>{% endfor %}
+</table>
+{% endif %}
+{% endblock %}

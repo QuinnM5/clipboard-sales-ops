@@ -1,0 +1,826 @@
+{
+ "cards": [
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/001SXSF4ELF0Z2LGDM",
+     {
+      "chow_current_account": "0017JP8Z1UQ763BVK3"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "4763be040a",
+   "target": "001SXSF4ELF0Z2LGDM",
+   "type": "CHOW_LINK"
+  },
+  {
+   "calls": [
+    [
+     "POST",
+     "/accounts",
+     {
+      "billing_city": "Marietta",
+      "billing_state": "OH",
+      "billing_street": "805 Colegate Dr",
+      "billing_zip": "45750",
+      "care_type": "Skilled Nursing",
+      "name": "Bellhaven of Marietta",
+      "parent_id": "0015QAPLGS3FVYEEEM",
+      "status": "Active"
+     }
+    ],
+    [
+     "PATCH",
+     "/accounts/001A34WFSUYHCRBLFT",
+     {
+      "chow_current_account": "{{step1.account_id}}"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "2f4947c5e9",
+   "target": "001A34WFSUYHCRBLFT",
+   "type": "CHOW_NEW"
+  },
+  {
+   "calls": [
+    [
+     "POST",
+     "/accounts",
+     {
+      "billing_city": "Tiffin",
+      "billing_state": "OH",
+      "billing_street": "45 St Lawrence Dr",
+      "billing_zip": "44883",
+      "care_type": "Skilled Nursing",
+      "name": "Bellhaven of Tiffin",
+      "parent_id": "0015QAPLGS3FVYEEEM",
+      "status": "Active"
+     }
+    ],
+    [
+     "PATCH",
+     "/accounts/001U6RW32TY0WSXZZB",
+     {
+      "chow_current_account": "{{step1.account_id}}"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "7b42bd7831",
+   "target": "001U6RW32TY0WSXZZB",
+   "type": "CHOW_NEW"
+  },
+  {
+   "calls": [
+    [
+     "POST",
+     "/accounts",
+     {
+      "billing_city": "Hudson",
+      "billing_state": "OH",
+      "billing_street": "4390 Darrow Rd",
+      "billing_zip": "44236",
+      "care_type": "Assisted Living",
+      "name": "Amberly Manor",
+      "parent_id": "0015QAPLGS3FVYEEEM",
+      "status": "Active"
+     }
+    ]
+   ],
+   "depends_on": [
+    {
+     "id": "290f12e947",
+     "needs": "rejected"
+    }
+   ],
+   "id": "a561b20ad4",
+   "target": "amberly-manor",
+   "type": "CREATE"
+  },
+  {
+   "calls": [
+    [
+     "POST",
+     "/accounts",
+     {
+      "billing_city": "New Albany",
+      "billing_state": "OH",
+      "billing_street": "118 Union Square Dr",
+      "billing_zip": "43054",
+      "care_type": "Assisted Living",
+      "name": "Bellhaven at Union Square",
+      "parent_id": "0015QAPLGS3FVYEEEM",
+      "status": "Active"
+     }
+    ]
+   ],
+   "depends_on": [
+    {
+     "id": "3fc63fd757",
+     "needs": "rejected"
+    }
+   ],
+   "id": "466cf97157",
+   "target": "bellhaven-at-union-square",
+   "type": "CREATE"
+  },
+  {
+   "calls": [
+    [
+     "POST",
+     "/accounts",
+     {
+      "billing_city": "Batavia",
+      "billing_state": "OH",
+      "billing_street": "2000 Hospital Dr",
+      "billing_zip": "45103",
+      "care_type": "Skilled Nursing",
+      "name": "Bellhaven of Batavia",
+      "parent_id": "0015QAPLGS3FVYEEEM",
+      "status": "Active"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "3fce805b15",
+   "target": "bellhaven-of-batavia",
+   "type": "CREATE"
+  },
+  {
+   "calls": [
+    [
+     "POST",
+     "/accounts",
+     {
+      "billing_city": "Carlisle",
+      "billing_state": "PA",
+      "billing_street": "640 Walnut Bottom Rd",
+      "billing_zip": "17015",
+      "care_type": "Skilled Nursing",
+      "name": "Bellhaven of Carlisle",
+      "parent_id": "0015QAPLGS3FVYEEEM",
+      "status": "Active"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "cf54fdc81e",
+   "target": "bellhaven-of-carlisle",
+   "type": "CREATE"
+  },
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/0011AB44D05WLA9HTX",
+     {
+      "duplicate_of_account": "001U1750VLVJAGG1S5",
+      "status": "Inactive"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "fe5944375d",
+   "target": "0011AB44D05WLA9HTX",
+   "type": "DUPLICATE"
+  },
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/00159PL81N38KM4FHM",
+     {
+      "duplicate_of_account": "001U1750VLVJAGG1S5",
+      "status": "Inactive"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "21bdc0cbc6",
+   "target": "00159PL81N38KM4FHM",
+   "type": "DUPLICATE"
+  },
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/001B7XZAA3AFALS9GP",
+     {
+      "duplicate_of_account": "0016KTS1UAWBRXS09J",
+      "status": "Inactive"
+     }
+    ]
+   ],
+   "depends_on": [
+    {
+     "id": "4c9ebb83a0",
+     "needs": "applied"
+    }
+   ],
+   "id": "07ce68ee23",
+   "target": "001B7XZAA3AFALS9GP",
+   "type": "DUPLICATE"
+  },
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/001BLYF02K97SZLZHH",
+     {
+      "duplicate_of_account": "001CVBBCSDM7YHN220",
+      "status": "Inactive"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "8dfd8f2b3e",
+   "target": "001BLYF02K97SZLZHH",
+   "type": "DUPLICATE"
+  },
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/001JD2MWRA74LTSN24",
+     {
+      "duplicate_of_account": "001UELXDAKFRKB8932",
+      "status": "Inactive"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "317561413d",
+   "target": "001JD2MWRA74LTSN24",
+   "type": "DUPLICATE"
+  },
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/001QU150PM4Z15UA71",
+     {
+      "duplicate_of_account": "001EGU7BMJ942ZTRE6",
+      "status": "Inactive"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "ed96840879",
+   "target": "001QU150PM4Z15UA71",
+   "type": "DUPLICATE"
+  },
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/001WR41PYNWXCAE2X4",
+     {
+      "duplicate_of_account": "0016KTS1UAWBRXS09J",
+      "status": "Inactive"
+     }
+    ]
+   ],
+   "depends_on": [
+    {
+     "id": "4c9ebb83a0",
+     "needs": "applied"
+    }
+   ],
+   "id": "e016c04701",
+   "target": "001WR41PYNWXCAE2X4",
+   "type": "DUPLICATE"
+  },
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/00116ETS45BL7DTQP7",
+     {
+      "status": "Needs Review"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "1ca9cb3d30",
+   "target": "00116ETS45BL7DTQP7",
+   "type": "FLAG_REVIEW"
+  },
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/0016PVXH4B25HWR7QE",
+     {
+      "status": "Needs Review"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "c07cb0e5d3",
+   "target": "0016PVXH4B25HWR7QE",
+   "type": "FLAG_REVIEW"
+  },
+  {
+   "calls": [],
+   "depends_on": [],
+   "id": "290f12e947",
+   "target": "amberly-manor|0015D74ZLRY810RGY5",
+   "type": "POSSIBLE_MATCH"
+  },
+  {
+   "calls": [],
+   "depends_on": [],
+   "id": "3fc63fd757",
+   "target": "bellhaven-at-union-square|001GNU41AVXZRLLJ9P",
+   "type": "POSSIBLE_MATCH"
+  },
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/0016KTS1UAWBRXS09J",
+     {
+      "name": "Bellhaven of Kettering",
+      "parent_id": "0015QAPLGS3FVYEEEM"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "4c9ebb83a0",
+   "target": "0016KTS1UAWBRXS09J",
+   "type": "REPARENT"
+  },
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/001H1JMVZWP46D5VUF",
+     {
+      "name": "Bellhaven of Zanesville",
+      "parent_id": "0015QAPLGS3FVYEEEM"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "f948bc540b",
+   "target": "001H1JMVZWP46D5VUF",
+   "type": "REPARENT"
+  },
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/001LGFPBJY4N9MB6KL",
+     {
+      "parent_id": "0015QAPLGS3FVYEEEM"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "4ba23ecd70",
+   "target": "001LGFPBJY4N9MB6KL",
+   "type": "REPARENT"
+  },
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/001UKEFGADQ8YCZ4YM",
+     {
+      "parent_id": "0015QAPLGS3FVYEEEM"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "fa77d13537",
+   "target": "001UKEFGADQ8YCZ4YM",
+   "type": "REPARENT"
+  },
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/0010KJFP601YNTZVDA",
+     {
+      "name": "The Arbors at Bellhaven - Dayton"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "a4e4b4a5f0",
+   "target": "0010KJFP601YNTZVDA",
+   "type": "UPDATE"
+  },
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/0013NUZQHQUEZ8DXEG",
+     {
+      "name": "Bellhaven of Chesterton"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "7864d7ec4d",
+   "target": "0013NUZQHQUEZ8DXEG",
+   "type": "UPDATE"
+  },
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/0017MN2JYAJBDS8WQZ",
+     {
+      "name": "Bellhaven Willow Creek"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "9e7f27a277",
+   "target": "0017MN2JYAJBDS8WQZ",
+   "type": "UPDATE"
+  },
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/00191H7JR16471SZ34",
+     {
+      "name": "Bellhaven at Sycamore Ridge"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "c4574cd48e",
+   "target": "00191H7JR16471SZ34",
+   "type": "UPDATE"
+  },
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/001CF3LDWVRGL09P4F",
+     {
+      "billing_zip": "45662"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "bb13fa386a",
+   "target": "001CF3LDWVRGL09P4F",
+   "type": "UPDATE"
+  },
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/001NXP9X46CWEPSLSV",
+     {
+      "billing_street": "3156 W Prospect Rd"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "458548fd45",
+   "target": "001NXP9X46CWEPSLSV",
+   "type": "UPDATE"
+  },
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/001RJ0D7Z5MAZN5HX5",
+     {
+      "name": "Bellhaven Healthcare Centre of Ashland"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "70bc548552",
+   "target": "001RJ0D7Z5MAZN5HX5",
+   "type": "UPDATE"
+  },
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/001RJU1X4NBWC1Q0G7",
+     {
+      "name": "Bellhaven of Chagrin Falls"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "de6965c42b",
+   "target": "001RJU1X4NBWC1Q0G7",
+   "type": "UPDATE"
+  },
+  {
+   "calls": [
+    [
+     "PATCH",
+     "/accounts/001TZCSTBZFM6K5BGN",
+     {
+      "name": "Bellhaven Rehabilitation & Nursing of Grove City"
+     }
+    ]
+   ],
+   "depends_on": [],
+   "id": "4b262cc201",
+   "target": "001TZCSTBZFM6K5BGN",
+   "type": "UPDATE"
+  }
+ ],
+ "classification": {
+  "00116ETS45BL7DTQP7": {
+   "class": "NOT_ON_WEBSITE",
+   "confidence": null,
+   "fixes": [
+    "not_on_website"
+   ],
+   "kept": "00116ETS45BL7DTQP7"
+  },
+  "0016PVXH4B25HWR7QE": {
+   "class": "NOT_ON_WEBSITE",
+   "confidence": null,
+   "fixes": [
+    "not_on_website"
+   ],
+   "kept": "0016PVXH4B25HWR7QE"
+  },
+  "001SXSF4ELF0Z2LGDM": {
+   "class": "NOT_ON_WEBSITE",
+   "confidence": null,
+   "fixes": [
+    "chow",
+    "sold"
+   ],
+   "kept": "001SXSF4ELF0Z2LGDM"
+  },
+  "amberly-manor": {
+   "class": "NO_CRM_ACCOUNT",
+   "confidence": null,
+   "fixes": [
+    "create"
+   ],
+   "kept": null
+  },
+  "bellhaven-at-sycamore-ridge": {
+   "class": "MATCH_NEEDS_FIX",
+   "confidence": "high",
+   "fixes": [
+    "name_variant"
+   ],
+   "kept": "00191H7JR16471SZ34"
+  },
+  "bellhaven-at-union-square": {
+   "class": "NO_CRM_ACCOUNT",
+   "confidence": null,
+   "fixes": [
+    "create"
+   ],
+   "kept": null
+  },
+  "bellhaven-court-of-altoona": {
+   "class": "MATCH_OK",
+   "confidence": "high",
+   "fixes": [],
+   "kept": "0011D2P3CWSHMF81C8"
+  },
+  "bellhaven-crossings-of-lima": {
+   "class": "MATCH_NEEDS_FIX",
+   "confidence": "high",
+   "fixes": [
+    "parent"
+   ],
+   "kept": "001LGFPBJY4N9MB6KL"
+  },
+  "bellhaven-gardens-of-monroe": {
+   "class": "MATCH_NEEDS_FIX",
+   "confidence": "high",
+   "fixes": [
+    "duplicate"
+   ],
+   "kept": "001U1750VLVJAGG1S5"
+  },
+  "bellhaven-healthcare-centre-of-ashland": {
+   "class": "MATCH_NEEDS_FIX",
+   "confidence": "high",
+   "fixes": [
+    "name_variant"
+   ],
+   "kept": "001RJ0D7Z5MAZN5HX5"
+  },
+  "bellhaven-meadows-of-findlay": {
+   "class": "MATCH_NEEDS_FIX",
+   "confidence": "high",
+   "fixes": [
+    "parent"
+   ],
+   "kept": "001UKEFGADQ8YCZ4YM"
+  },
+  "bellhaven-of-ashtabula": {
+   "class": "MATCH_NEEDS_FIX",
+   "confidence": "medium",
+   "fixes": [
+    "address"
+   ],
+   "kept": "001NXP9X46CWEPSLSV"
+  },
+  "bellhaven-of-batavia": {
+   "class": "NO_CRM_ACCOUNT",
+   "confidence": null,
+   "fixes": [
+    "create"
+   ],
+   "kept": null
+  },
+  "bellhaven-of-carlisle": {
+   "class": "NO_CRM_ACCOUNT",
+   "confidence": null,
+   "fixes": [
+    "create"
+   ],
+   "kept": null
+  },
+  "bellhaven-of-chagrin-falls": {
+   "class": "MATCH_NEEDS_FIX",
+   "confidence": "high",
+   "fixes": [
+    "name_outdated"
+   ],
+   "kept": "001RJU1X4NBWC1Q0G7"
+  },
+  "bellhaven-of-chesterton": {
+   "class": "MATCH_NEEDS_FIX",
+   "confidence": "high",
+   "fixes": [
+    "name_outdated"
+   ],
+   "kept": "0013NUZQHQUEZ8DXEG"
+  },
+  "bellhaven-of-defiance": {
+   "class": "MATCH_OK",
+   "confidence": "high",
+   "fixes": [],
+   "kept": "001R4PXTUD9R6FNN8V"
+  },
+  "bellhaven-of-goshen": {
+   "class": "MATCH_OK",
+   "confidence": "high",
+   "fixes": [],
+   "kept": "001JQER1RMYKNRLNME"
+  },
+  "bellhaven-of-kalamazoo": {
+   "class": "MATCH_OK",
+   "confidence": "high",
+   "fixes": [],
+   "kept": "001NSHWKQD0YJLPQ20"
+  },
+  "bellhaven-of-kettering": {
+   "class": "MATCH_NEEDS_FIX",
+   "confidence": "high",
+   "fixes": [
+    "parent",
+    "name_outdated",
+    "duplicate"
+   ],
+   "kept": "0016KTS1UAWBRXS09J"
+  },
+  "bellhaven-of-maplewood": {
+   "class": "MATCH_OK",
+   "confidence": "high",
+   "fixes": [],
+   "kept": "001L3LGR6W69J8DYYV"
+  },
+  "bellhaven-of-marietta": {
+   "class": "MATCH_NEEDS_FIX",
+   "confidence": "high",
+   "fixes": [
+    "parent",
+    "chow"
+   ],
+   "kept": "001A34WFSUYHCRBLFT"
+  },
+  "bellhaven-of-marion": {
+   "class": "MATCH_OK",
+   "confidence": "high",
+   "fixes": [],
+   "kept": "0015L38R1Z5947ZZP7"
+  },
+  "bellhaven-of-meadville": {
+   "class": "MATCH_OK",
+   "confidence": "high",
+   "fixes": [],
+   "kept": "001KC1NG7EZDEKKA3T"
+  },
+  "bellhaven-of-new-carlisle": {
+   "class": "MATCH_OK",
+   "confidence": "high",
+   "fixes": [],
+   "kept": "001AQGPZ5G5VRES536"
+  },
+  "bellhaven-of-owosso": {
+   "class": "MATCH_NEEDS_FIX",
+   "confidence": "high",
+   "fixes": [
+    "duplicate"
+   ],
+   "kept": "001EGU7BMJ942ZTRE6"
+  },
+  "bellhaven-of-port-clinton": {
+   "class": "MATCH_NEEDS_FIX",
+   "confidence": "high",
+   "fixes": [
+    "duplicate"
+   ],
+   "kept": "001UELXDAKFRKB8932"
+  },
+  "bellhaven-of-portsmouth": {
+   "class": "MATCH_NEEDS_FIX",
+   "confidence": "high",
+   "fixes": [
+    "address"
+   ],
+   "kept": "001CF3LDWVRGL09P4F"
+  },
+  "bellhaven-of-saline": {
+   "class": "MATCH_OK",
+   "confidence": "high",
+   "fixes": [],
+   "kept": "001MVVAPY6U5TVYRC4"
+  },
+  "bellhaven-of-tiffin": {
+   "class": "MATCH_NEEDS_FIX",
+   "confidence": "high",
+   "fixes": [
+    "parent",
+    "chow"
+   ],
+   "kept": "001U6RW32TY0WSXZZB"
+  },
+  "bellhaven-of-wooster": {
+   "class": "MATCH_OK",
+   "confidence": "high",
+   "fixes": [],
+   "kept": "001W5G121A7SMRP58M"
+  },
+  "bellhaven-of-zanesville": {
+   "class": "MATCH_NEEDS_FIX",
+   "confidence": "high",
+   "fixes": [
+    "parent",
+    "name_outdated"
+   ],
+   "kept": "001H1JMVZWP46D5VUF"
+  },
+  "bellhaven-rehabilitation-nursing-of-grove-city": {
+   "class": "MATCH_NEEDS_FIX",
+   "confidence": "high",
+   "fixes": [
+    "name_variant"
+   ],
+   "kept": "001TZCSTBZFM6K5BGN"
+  },
+  "bellhaven-shores-of-erie": {
+   "class": "MATCH_NEEDS_FIX",
+   "confidence": "high",
+   "fixes": [
+    "duplicate"
+   ],
+   "kept": "001CVBBCSDM7YHN220"
+  },
+  "bellhaven-terrace-of-akron": {
+   "class": "MATCH_OK",
+   "confidence": "high",
+   "fixes": [],
+   "kept": "0019Y4J61ZBG4R00CD"
+  },
+  "bellhaven-willow-creek": {
+   "class": "MATCH_NEEDS_FIX",
+   "confidence": "high",
+   "fixes": [
+    "name_outdated"
+   ],
+   "kept": "0017MN2JYAJBDS8WQZ"
+  },
+  "bellhaven-woods-of-toledo": {
+   "class": "MATCH_OK",
+   "confidence": "high",
+   "fixes": [],
+   "kept": "0014DHACE6WQU3RMM5"
+  },
+  "the-arbors-at-bellhaven-dayton": {
+   "class": "MATCH_NEEDS_FIX",
+   "confidence": "high",
+   "fixes": [
+    "name_variant"
+   ],
+   "kept": "0010KJFP601YNTZVDA"
+  }
+ }
+}

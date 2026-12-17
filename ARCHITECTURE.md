@@ -142,7 +142,7 @@ If the kept account itself needs a parent move, `needs_chow` runs on it.
 
 ## 7. Review app (the visual for the demo video and the live walkthrough)
 
-Flask on `http://localhost:5000`, server-rendered pages, no front-end build. Every part of the system has something to show on screen:
+Flask on `http://localhost:5050`, server-rendered pages, no front-end build. Every part of the system has something to show on screen:
 
 | Page | Shows | Why it matters in the demo |
 |---|---|---|

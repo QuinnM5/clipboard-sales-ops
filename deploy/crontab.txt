@@ -1,0 +1,3 @@
+# Bellhaven reconciliation: daily at 06:00 local time (install with `crontab deploy/crontab.txt`).
+# Read-only: proposes cards; a reviewer approves them in the review app (python app.py).
+0 6 * * * cd "$HOME/Projects/Clipboard Sales Ops" && ./run_daily.sh >> logs/daily.log 2>&1

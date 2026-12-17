@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Activity</h1>
+<p class="sub">Every decision, newest first, from the append-only log <span class="mono">state/decisions.jsonl</span>.</p>
+<table>
+  <tr><th>When (UTC)</th><th>Outcome</th><th>Card</th><th>Reviewer</th><th>Detail</th></tr>
+  {% for r in recs %}{% set p = by_id.get(r.proposal_id) %}
+  <tr>
+    <td class="small mono">{{ r.ts }}</td>
+    <td><span class="chip c-{{ r.outcome }}">{{ r.outcome }}</span></td>
+    <td><a href="/card/{{ r.proposal_id }}">{{ p.title if p else r.proposal_id }}</a></td>
+    <td>{{ r.reviewer }}</td>
+    <td class="small">
+      {% if r.reason %}Reason: {{ r.reason }}{% endif %}
+      {% if r.error %}<span style="color:var(--red)">{{ r.error }}</span>{% endif %}
+      {% if r.detail %}{{ r.detail }}{% endif %}
+      {% for resp in r.responses or [] %}{% if resp.status %}<div class="mono">{{ resp.method }} {{ resp.path }} → {{ resp.status }}</div>{% endif %}{% endfor %}
+      {% for k, v in (r.created or {}).items() %}<div>Created <a href="/crm/{{ v }}" target="_blank">{{ v }}</a></div>{% endfor %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5" class="muted">No decisions yet.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}
