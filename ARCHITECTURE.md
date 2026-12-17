@@ -1,6 +1,6 @@
 # Architecture: Bellhaven CRM reconciliation
 
-Status: **plan v3**. v2 fixed gaps 1–8 from the first validation pass; v3 adds the fixes from the second pass (§13). Decisions D10 and D11 are locked; D1–D9 and D12–D14 are pending with Quinn (§11). Nothing has been written to the CRM yet.
+Status: **plan v3**. v2 fixed gaps 1–8 from the first validation pass; v3 adds the fixes from the second pass (§13). Decisions D5, D10 and D11 are locked; the rest are pending with Quinn (§11). Nothing has been written to the CRM yet.
 
 ## 1. Goal and the source-of-truth rule
 
@@ -178,10 +178,10 @@ Flask, one server-rendered page, no front-end build, runs on `localhost:5000`.
 | D2 | Alliance and Coldwater (not on website, no history) | Needs Review + note | **Pending** |
 | D3 | Old operators' $0 copies at a Bellhaven address (Monroe ×2, Erie, Port Clinton) | `DUPLICATE` of the Bellhaven account | **Pending** |
 | D4 | Kettering kept account | `0016KTS1UAWBRXS09J` (no parent) | **Pending** |
-| D5 | Cosmetic renames ("of"→"at", "The") | Propose the exact website name | **Pending** |
+| D5 | Names that differ from the website | Rename all 9 to the exact website name. The 4 spelling variants (Sycamore Ridge, Ashland, Grove City, Dayton) are labelled `NAME_VARIANT` and classified as confident matches; the 5 outdated names (Chagrin Falls, Willow Creek, Chesterton, Zanesville, Kettering) are labelled `NAME_OUTDATED`. Address formatting differences are not changed | **Locked (Quinn)** |
 | D6 | Phone numbers | Evidence only; website phone used on new accounts | **Pending** |
-| D7 | Care type with several offerings | Keep the CRM value if it's one of the offerings | **Pending** |
-| D8 | Contacts | Move contacts off duplicates only | **Pending** |
+| D7 | Care type | Keep the CRM value if it's one of the offerings (0 cases today). New accounts get the mapped CRM value (Skilled Nursing / Memory Care / Assisted Living), never the raw website label | **Pending** |
+| D8 | Contacts | No contact writes; contacts used as evidence only. The contact left on the Owosso duplicate is named in the write-up as a next step | **Pending** |
 | D9 | Demo reject | `POSSIBLE_MATCH` card for a lookalike (Union Square) | **Pending** |
 | D10 | Scheduler and decision-log home | Local cron is the main schedule; GH Actions file documented | **Locked (Quinn)** |
 | D11 | LLM inside the pipeline | None. AI is used to build and to cross-check | **Locked (Quinn)** |
