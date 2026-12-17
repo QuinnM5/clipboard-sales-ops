@@ -39,7 +39,7 @@ def accounts_by_id():
 
 @app.context_processor
 def helpers():
-    return {"reviewer_default": REVIEWER_DEFAULT, "json": json}
+    return {"reviewer_default": REVIEWER_DEFAULT, "json": json, "simulation": bool(os.environ.get("BH_SIM"))}
 
 
 @app.route("/")
@@ -47,13 +47,13 @@ def overview():
     proposals, classification, queue, last_run = data()
     buckets = {c: sum(1 for r in classification if r["class"] == c)
                for c in ["MATCH_OK", "MATCH_NEEDS_FIX", "NO_CRM_ACCOUNT", "NOT_ON_WEBSITE"]}
-    decided = state.latest()
+    decided = state.latest()                     # from the log, so decided cards count after re-runs too
     counts = {
         "open": len(queue),
         "ready": sum(1 for p in queue if p["approvable"]),
         "waiting": sum(1 for p in queue if p["waiting_on"] or p["blocked_by"]),
-        "applied": sum(1 for p in proposals if decided.get(p["id"], {}).get("outcome") == "applied"),
-        "rejected": sum(1 for p in proposals if decided.get(p["id"], {}).get("outcome") == "rejected"),
+        "applied": sum(1 for r in decided.values() if r["outcome"] == "applied"),
+        "rejected": sum(1 for r in decided.values() if r["outcome"] == "rejected"),
         "needs_retry": sum(1 for p in queue if p["decision"] in ("stale", "approved_failed", "partial")),
     }
     run_output = request.args.get("run")
@@ -95,9 +95,14 @@ def card(pid):
     history = [r for r in state.records() if r["proposal_id"] == pid]
     result = None
     if request.args.get("done"):
+        want = request.args.get("outcome", "error")
         recs = [r for r in history if r["outcome"] not in ("progress", "approved")]
-        result = recs[-1] if recs else {"outcome": request.args.get("outcome", "error"), "error": request.args.get("error", "")}
-    return render_template("card.html", p=p, accts=accts, history=history, result=result)
+        if recs and recs[-1]["outcome"] == want:     # the logged record of this click
+            result = recs[-1]
+        else:                                         # refusals, busy, errors are not logged: show them as-is
+            result = {"outcome": want, "error": request.args.get("error", "")}
+    return render_template("card.html", p=p, accts=accts, history=history, result=result,
+                           names={a: v["name"] for a, v in accts.items()})
 
 
 @app.post("/card/<pid>/approve")

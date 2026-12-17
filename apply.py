@@ -82,54 +82,69 @@ def approve(proposal, reviewer, log_path=None):
         stale = stale_reasons(proposal)
         if stale:
             state.append({"proposal_id": proposal["id"], "outcome": "stale", "reviewer": reviewer,
-                          "detail": stale}, log_path)
+                          "detail": "; ".join(stale), "card": card_record(proposal)}, log_path)
             return {"outcome": "stale", "error": "The CRM changed since this card was built: " + "; ".join(stale)}
 
         state.append({"proposal_id": proposal["id"], "outcome": "approved", "reviewer": reviewer,
                       "calls_hash": proposal["calls_hash"], "card": card_record(proposal)}, log_path)
 
-        created = state.created_ids(proposal["id"], log_path)
-        done = _done_steps(proposal["id"], log_path)
-        responses = []
-        for i, step in enumerate(proposal["steps"]):
-            if i in done:
-                responses.append({"step": i + 1, "skipped": "already done in an earlier attempt"})
-                continue
-            body = {k: (created.get(v[2:-2]) if isinstance(v, str) and v.startswith("{{") else v)
-                    for k, v in step["body"].items()}
-            if any(v is None for v in body.values()):
-                _fail(proposal, reviewer, responses, f"step {i + 1}: missing value from an earlier step", log_path)
-                return {"outcome": "approved_failed", "responses": responses, "error": "missing value from an earlier step"}
-            if step["method"] == "POST":
-                existing = created.get(f"step{i + 1}.account_id") or find_created(body)
-                if existing:
-                    created[f"step{i + 1}.account_id"] = existing
-                    state.append({"proposal_id": proposal["id"], "outcome": "progress", "reviewer": reviewer,
-                                  "done_step": i, "created": {f"step{i + 1}.account_id": existing},
-                                  "detail": "reused account created by an earlier attempt"}, log_path)
-                    responses.append({"step": i + 1, "skipped": f"account already created: {existing}"})
-                    continue
-            try:
-                status, data = crm_write.send(proposal, i, body, log_path)
-            except Exception as e:                      # any failure is logged, never left dangling
-                _fail(proposal, reviewer, responses, f"step {i + 1}: {e}", log_path)
-                return {"outcome": "partial" if responses else "approved_failed", "responses": responses, "error": str(e)}
-            rec = {"step": i + 1, "method": step["method"], "path": step["path"], "status": status, "response": data}
-            responses.append(rec)
-            progress = {"proposal_id": proposal["id"], "outcome": "progress", "reviewer": reviewer, "done_step": i}
-            if step["method"] == "POST":
-                new_id = (data.get("data") or data).get("account_id") if isinstance(data, dict) else None
-                if not new_id:
-                    _fail(proposal, reviewer, responses, "create succeeded but no account_id in response", log_path)
-                    return {"outcome": "partial", "responses": responses, "error": "no account_id returned"}
-                created[f"step{i + 1}.account_id"] = new_id
-                progress["created"] = {f"step{i + 1}.account_id": new_id}
-            state.append(progress, log_path)
-        state.append({"proposal_id": proposal["id"], "outcome": "applied", "reviewer": reviewer,
-                      "responses": responses, "created": created}, log_path)
-        return {"outcome": "applied", "responses": responses, "created": created}
+        try:
+            return _run_steps(proposal, reviewer, log_path)
+        except Exception as e:                          # anything unexpected is logged; the card comes back
+            _fail(proposal, reviewer, [], f"{type(e).__name__}: {e}", log_path)
+            return {"outcome": "approved_failed", "error": f"{type(e).__name__}: {e}"}
     finally:
         lock.release()
+
+
+def _new_id(data):
+    if isinstance(data, dict):
+        inner = data.get("data") if isinstance(data.get("data"), dict) else data
+        return inner.get("account_id") or inner.get("id")
+    return None
+
+
+def _run_steps(proposal, reviewer, log_path):
+    created = state.created_ids(proposal["id"], log_path)
+    done = _done_steps(proposal["id"], log_path)
+    responses = []
+    for i, step in enumerate(proposal["steps"]):
+        if i in done:
+            responses.append({"step": i + 1, "skipped": "already done in an earlier attempt"})
+            continue
+        body = {k: (created.get(v[2:-2]) if isinstance(v, str) and v.startswith("{{") else v)
+                for k, v in step["body"].items()}
+        if any(v is None for v in body.values()):
+            _fail(proposal, reviewer, responses, f"step {i + 1}: missing value from an earlier step", log_path)
+            return {"outcome": "approved_failed", "responses": responses, "error": "missing value from an earlier step"}
+        if step["method"] == "POST":
+            existing = created.get(f"step{i + 1}.account_id") or find_created(body)
+            if existing:
+                created[f"step{i + 1}.account_id"] = existing
+                state.append({"proposal_id": proposal["id"], "outcome": "progress", "reviewer": reviewer,
+                              "done_step": i, "created": {f"step{i + 1}.account_id": existing},
+                              "detail": "reused account created by an earlier attempt"}, log_path)
+                responses.append({"step": i + 1, "skipped": f"account already created: {existing}"})
+                continue
+        try:
+            status, data = crm_write.send(proposal, i, body, log_path)
+        except Exception as e:                      # any failure is logged, never left dangling
+            _fail(proposal, reviewer, responses, f"step {i + 1}: {e}", log_path)
+            return {"outcome": "partial" if responses else "approved_failed", "responses": responses, "error": str(e)}
+        rec = {"step": i + 1, "method": step["method"], "path": step["path"], "status": status, "response": data}
+        responses.append(rec)
+        progress = {"proposal_id": proposal["id"], "outcome": "progress", "reviewer": reviewer, "done_step": i}
+        if step["method"] == "POST":
+            new_id = _new_id(data)
+            if not new_id:
+                _fail(proposal, reviewer, responses, "create succeeded but no account_id in response", log_path)
+                return {"outcome": "partial", "responses": responses, "error": "no account_id returned"}
+            created[f"step{i + 1}.account_id"] = new_id
+            progress["created"] = {f"step{i + 1}.account_id": new_id}
+        state.append(progress, log_path)
+    state.append({"proposal_id": proposal["id"], "outcome": "applied", "reviewer": reviewer,
+                  "responses": responses, "created": created}, log_path)
+    return {"outcome": "applied", "responses": responses, "created": created}
 
 
 def reject(proposal, reviewer, reason="", log_path=None):

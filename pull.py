@@ -4,6 +4,7 @@ import os
 
 import config
 import crm_read
+import state
 
 
 def main():
@@ -12,7 +13,7 @@ def main():
     for kind in ("accounts", "contacts"):
         rows = crm_read.get_all(kind, s)
         path = os.path.join(config.OUT_DIR, f"crm_{kind}.json")
-        json.dump(rows, open(path, "w"), indent=1)
+        state.write_json(path, rows)
         print(f"pull: {len(rows)} {kind} -> {path}")
 
 

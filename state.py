@@ -18,6 +18,14 @@ def _now():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def write_json(path, obj):
+    """Write to a temp file then rename, so a page load mid-run never reads a half-written file."""
+    tmp = f"{path}.tmp"
+    with open(tmp, "w") as f:
+        json.dump(obj, f, indent=1)
+    os.replace(tmp, path)
+
+
 def records(path=None):
     path = path or config.DECISIONS_LOG
     if not os.path.exists(path):

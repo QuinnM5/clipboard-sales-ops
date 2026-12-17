@@ -514,8 +514,10 @@ def run(out_dir=None):
     classification, proposals = build(load("locations.json"), load("crm_accounts.json"),
                                       load("crm_contacts.json"), state.load_overrides())
     queue = queue_status(proposals)
-    json.dump(proposals, open(os.path.join(out_dir, "proposals.json"), "w"), indent=1)
-    json.dump(classification, open(os.path.join(out_dir, "classification.json"), "w"), indent=1)
+    prev_path = os.path.join(out_dir, "proposals.json")
+    previous = {p["id"] for p in json.load(open(prev_path))} if os.path.exists(prev_path) else set()
+    state.write_json(prev_path, proposals)
+    state.write_json(os.path.join(out_dir, "classification.json"), classification)
     with open(os.path.join(out_dir, "classification.csv"), "w", newline="") as f:
         cols = ["kind", "slug", "name", "city", "state", "class", "match_confidence", "fixes", "kept_account",
                 "other_accounts", "lookalikes", "proposal_ids", "detail"]
@@ -523,11 +525,13 @@ def run(out_dir=None):
         w.writeheader()
         for r in classification:
             w.writerow({k: "|".join(v) if isinstance(v, list) else v for k, v in r.items()})
-    new = [p for p in queue if p["decision"] is None]
+    new = [p for p in queue if p["id"] not in previous]
+    decided = sum(1 for r in state.latest().values() if r["outcome"] in state.SETTLED)
     summary = {c: sum(1 for r in classification if r["class"] == c)
                for c in ["MATCH_OK", "MATCH_NEEDS_FIX", "NO_CRM_ACCOUNT", "NOT_ON_WEBSITE"]}
-    print(f"propose: {summary} | cards generated {len(proposals)}, open {len(queue)}, "
-          f"new {len(new)}, already decided {len(proposals) - len(queue)}")
+    print(f"propose: {summary}")
+    print(f"propose: {len(new)} new cards since the last run · {len(queue)} open · "
+          f"{decided} decided cards (applied or rejected), none re-proposed")
     return summary, proposals, queue
 
 

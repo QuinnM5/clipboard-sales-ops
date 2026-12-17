@@ -9,7 +9,7 @@
 {% if result %}
   {% set ok = result.outcome in ['applied', 'rejected'] %}
   <div class="banner {{ 'ok' if ok else 'bad' }}">
-    {% if result.outcome == 'applied' %}✓ Approved and written to the CRM.{% elif result.outcome == 'rejected' %}✓ Rejected. Nothing was written, and this card won't be proposed again.{% else %}✗ {{ result.outcome }}: {{ result.error or result.note }}{% endif %}
+    {% if result.outcome == 'applied' and not p.steps %}✓ Recorded as the same facility. Nothing was written; the next pipeline run proposes the fix.{% elif result.outcome == 'applied' %}✓ Approved and written to the CRM.{% elif result.outcome == 'rejected' %}✓ Rejected. Nothing was written, and this card won't be proposed again.{% else %}✗ {{ result.outcome }}: {{ result.error or result.note }}{% endif %}
     {% if result.detail %}<div class="small">{{ result.detail }}</div>{% endif %}
     {% if result.outcome == 'applied' %}
       <div class="small" style="margin-top:6px">See it in the CRM browser:
@@ -46,15 +46,15 @@
   {% if s.method == 'POST' %}
     <div style="margin:6px 0"><b>Create a new account</b></div>
     <table class="diff"><tr><th>Field</th><th>New value</th></tr>
-    {% for k, v in s.body.items() %}<tr><td>{{ k }}</td><td class="new">{{ v }}</td></tr>{% endfor %}</table>
+    {% for k, v in s.body.items() %}<tr><td>{{ k }}</td><td class="new">{{ v }}{% if k == 'parent_id' and names.get(v) %}<div class="small">{{ names[v] }}</div>{% endif %}</td></tr>{% endfor %}</table>
   {% else %}
     <div style="margin:6px 0"><b>Update</b> {{ acct_link(s.account_id) }}</div>
     {% set before = p.before.get(s.account_id, {}) %}
     <table class="diff"><tr><th>Field</th><th>Current</th><th>Proposed</th></tr>
     {% for k, v in s.body.items() %}
       <tr><td>{{ k }}</td>
-        <td class="old">{{ before.get(k) if before.get(k) not in [None, ''] else '—' }}</td>
-        <td class="new">{% if v is string and v.startswith('{{') %}ID of the new account from step 1{% else %}{{ v }}{% endif %}</td></tr>
+        <td class="old">{% set ov = before.get(k) %}{{ ov if ov not in [None, ''] else '—' }}{% if k in ['parent_id','chow_current_account','duplicate_of_account'] and names.get(ov) %}<div class="small">{{ names[ov] }}</div>{% endif %}</td>
+        <td class="new">{% if v is string and v.startswith('{{') %}ID of the new account from step 1{% else %}{{ v }}{% if k in ['parent_id','chow_current_account','duplicate_of_account'] and names.get(v) %}<div class="small">{{ names[v] }}</div>{% endif %}{% endif %}</td></tr>
     {% endfor %}
     {% if p.type in ['CHOW_NEW', 'CHOW_LINK'] %}<tr class="same"><td colspan="3">Every other field on this account stays exactly as it is (SOP).</td></tr>{% endif %}
     </table>
@@ -150,11 +150,11 @@
 {% endif %}
 {% if not p.settled %}
 <div class="actions">
-  <form method="post" action="/card/{{ p.id }}/approve">
+  <form method="post" action="/card/{{ p.id }}/approve" onsubmit="this.querySelector('button.approve').disabled=true">
     <div class="small muted" style="margin-bottom:6px">Reviewer</div>
     <input type="text" name="reviewer" value="{{ reviewer_default }}" required placeholder="Your name">
     <input type="hidden" name="calls_hash" value="{{ p.calls_hash }}">
-    <button class="approve" {% if not p.approvable %}disabled{% endif %} onclick="this.disabled=true;this.form.submit()">Approve{% if p.steps %} and write{% endif %}</button>
+    <button class="approve" {% if not p.approvable %}disabled{% endif %}>Approve{% if p.steps %} and write{% endif %}</button>
   </form>
   <form method="post" action="/card/{{ p.id }}/reject">
     <div class="small muted" style="margin-bottom:6px">Reviewer · reason (optional)</div>

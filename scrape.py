@@ -133,7 +133,8 @@ def main():
     locs = scrape()
     check_drop(len(locs), out)
     os.makedirs(config.OUT_DIR, exist_ok=True)
-    json.dump(locs, open(out, "w"), indent=1)
+    import state
+    state.write_json(out, locs)
     print(f"scrape: {len(locs)} locations -> {out}")
 
 

@@ -50,4 +50,5 @@ def get_all(kind, session=None):
 
 
 def get_account(account_id, session=None):
-    return get(f"/accounts/{account_id}", session=session)
+    d = get(f"/accounts/{account_id}", session=session)
+    return d["data"] if isinstance(d, dict) and isinstance(d.get("data"), dict) else d

@@ -111,3 +111,73 @@ def test_verify_uses_logged_calls_after_rerun(env, locations, raw_contacts):
     assert p["id"] not in {x["id"] for x in props}
     logged = state.decided_card(p["id"])                              # ...but the approved calls are in the log
     assert logged["steps"] == p["steps"] and logged["calls_hash"] == p["calls_hash"]
+
+
+def test_overview_counts_decisions_after_rerun(env, locations, raw_contacts, monkeypatch, tmp_path):
+    """Found in the rehearsal: approved/rejected counts dropped to 0 once decided cards stopped being rebuilt."""
+    import app as review_app
+    props, q = queue(env, locations, raw_contacts)
+    apply.approve(card(q, "REPARENT", account=LIMA), "t")
+    apply.reject(card(q, "UPDATE", account="00191H7JR16471SZ34"), "t")
+    props, q = queue(env, locations, raw_contacts)                 # re-run: Lima's card is no longer rebuilt
+    out = tmp_path / "out"
+    out.mkdir()
+    json.dump(props, open(out / "proposals.json", "w"))
+    json.dump([], open(out / "classification.json", "w"))
+    monkeypatch.setattr(config, "OUT_DIR", str(out))
+    html = review_app.app.test_client().get("/").data.decode()
+    import re
+    nums = re.findall(r'class="n"[^>]*>(\d+)<', html)
+    assert nums[-2:] == ["1", "1"]                                 # approved and written, rejected
+
+
+def test_banner_shows_this_clicks_outcome_not_an_older_record(env, locations, raw_contacts, monkeypatch, tmp_path):
+    import app as review_app
+    props, q = queue(env, locations, raw_contacts)
+    out = tmp_path / "out"
+    out.mkdir()
+    json.dump(props, open(out / "proposals.json", "w"))
+    monkeypatch.setattr(config, "OUT_DIR", str(out))
+    p = card(q, "REPARENT", account=LIMA)
+    env.accounts[LIMA]["note"] = "edited by someone"               # first click goes stale (logged)
+    c = review_app.app.test_client()
+    c.post(f"/card/{p['id']}/approve", data={"reviewer": "t", "calls_hash": p["calls_hash"]})
+    r = c.post(f"/card/{p['id']}/approve", data={"reviewer": "t", "calls_hash": "old"}, follow_redirects=True)
+    html = r.data.decode()
+    assert "changed since you opened it" in html and "✗ stale" not in html
+
+
+def test_unexpected_post_response_is_logged_and_retry_does_not_duplicate(env, locations, raw_contacts, monkeypatch):
+    props, q = queue(env, locations, raw_contacts)
+    p = card(q, "CREATE", target="bellhaven-of-batavia")
+    real = env.transport
+    def odd(method, path, body):
+        status, data = real(method, path, body)
+        return (status, {"data": [data]}) if method == "POST" else (status, data)   # unexpected shape
+    monkeypatch.setattr(crm_write, "TRANSPORT", odd)
+    r = apply.approve(p, "t")
+    assert r["outcome"] in ("partial", "approved_failed")
+    assert state.latest()[p["id"]]["outcome"] in ("partial", "approved_failed")  # logged, not left at 'approved'
+    monkeypatch.setattr(crm_write, "TRANSPORT", real)
+    p["approvable"] = True
+    assert apply.approve(p, "t")["outcome"] == "applied"
+    assert len([a for a in env.accounts.values() if a["name"] == "Bellhaven of Batavia"]) == 1
+
+
+def test_wrapped_post_response_id_is_read():
+    assert apply._new_id({"data": {"account_id": "A1"}}) == "A1"
+    assert apply._new_id({"id": "B2"}) == "B2"
+    assert apply._new_id({"data": [1]}) is None
+
+
+def test_possible_match_approval_banner_says_nothing_was_written(env, locations, raw_contacts, monkeypatch, tmp_path):
+    import app as review_app
+    props, q = queue(env, locations, raw_contacts)
+    out = tmp_path / "out"
+    out.mkdir()
+    json.dump(props, open(out / "proposals.json", "w"))
+    monkeypatch.setattr(config, "OUT_DIR", str(out))
+    pm = card(q, "POSSIBLE_MATCH", target="amberly-manor|0015D74ZLRY810RGY5")
+    html = review_app.app.test_client().post(f"/card/{pm['id']}/approve",
+                                             data={"reviewer": "t", "calls_hash": pm["calls_hash"]}, follow_redirects=True).data.decode()
+    assert "Nothing was written" in html and "written to the CRM." not in html

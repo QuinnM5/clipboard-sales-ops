@@ -55,6 +55,7 @@ class FakeCRM:
             acct = {f: "" for f in MUTABLE}
             acct.update({"account_id": aid, "lifetime_revenue": 0, "outstanding_ar": 0, "parent_name": "",
                          "created_by_candidate": True, "updated_at": "now", **body})
+            acct["parent_name"] = self.accounts.get(acct.get("parent_id"), {}).get("name", "")
             self.accounts[aid] = acct
             return 201, acct
         if method == "PATCH" and path.startswith("/accounts/"):
@@ -67,6 +68,8 @@ class FakeCRM:
             if "status" in body and body["status"] not in config.VALID_STATUSES:
                 return 422, {"detail": "status must be one of " + str(config.VALID_STATUSES)}
             self.accounts[aid].update(body)
+            if "parent_id" in body:
+                self.accounts[aid]["parent_name"] = self.accounts.get(body["parent_id"], {}).get("name", "")
             return 200, self.accounts[aid]
         return 405, {"detail": "unsupported"}
 

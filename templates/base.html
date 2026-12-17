@@ -59,6 +59,7 @@
     <a href="/activity" class="{{ 'on' if request.path.startswith('/activity') }}">Activity</a>
   </nav>
 </header>
+{% if simulation %}<div style="background:#fde68a;color:#78350f;text-align:center;padding:8px;font-weight:600">SIMULATION · in-memory copy of the CRM · nothing here reaches the real CRM</div>{% endif %}
 <main>{% block body %}{% endblock %}</main>
 </body>
 </html>
