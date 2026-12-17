@@ -200,9 +200,10 @@ out/  state/decisions.jsonl  logs/  raw/ (frozen baseline)  tests/
 ARCHITECTURE.md  WRITEUP.md  README.md
 ```
 
-## Open items
+## CRM browser ("Meridian CRM", read only)
 
-- CRM browser URL (needed for links on each review card and for the demo). The public site doesn't link to it.
+- URL pattern: `https://analyst-assessment-production.up.railway.app/crm/<BH_TOKEN>/accounts/<account_id>`. The token is part of the path, so the review app builds these links at runtime from `.env`, and they're **never written to `out/`, logs or the repo**.
+- Shows the same fields as the API (no history, activity or contacts). A parent account's page lists its **child accounts** (Bellhaven shows 29 today), which makes a good place in the demo to show a parent move landing.
 
 ## 13. Changes from the second validation pass (independent reviewer + own pass)
 
