@@ -1,5 +1,7 @@
 # Architecture: Bellhaven CRM reconciliation
 
+The design document, written and validated before the build. Decisions are in §11, the governing rule in §0, and the outcome of the review in [docs/DETAILS.md](docs/DETAILS.md).
+
 Status: **plan v3, all decisions locked**. §0 (nothing written without an approved card; when in doubt, propose Needs Review) governs everything.
 
 ## 1. Goal and the source-of-truth rule

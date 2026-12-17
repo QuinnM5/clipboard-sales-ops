@@ -1,7 +1,5 @@
 # Write-up: Bellhaven CRM reconciliation
 
-*Draft. The "End state" section is filled in after the review session.*
-
 ## What I built
 
 A daily, read-only pipeline plus a local review app. Nothing reaches the CRM unless a person approves a card that shows the exact API calls it will make.
@@ -98,7 +96,3 @@ Review completed 2026-12-17. 31 cards decided: 29 approved, 2 rejected (the Unio
 - Move contacts off accounts marked as duplicates (Owosso's losing copy still has Tricia Lindqvist).
 - Sync facility administrators from the website to contacts.
 - Move the decision log to a shared store if the schedule moves to GitHub Actions.
-
-## Time
-
-*(Quinn to fill in honestly.)*

@@ -14,7 +14,7 @@ CRM sandbox via API: ~120 accounts, some stale / duplicated / mislabeled.
 - raw/website_communities.json: 35 community pages (directory lists 34; Findlay only linked from homepage, which says "35 communities")
 - Website: Bellhaven acquired Harborview Care Group (2025) and some Cedar Trail communities (2026)
 - API: GET/POST/PATCH accounts and contacts; account fields include parent_id, status, chow_current_account, duplicate_of_account, note
-- pull.py re-pulls the CRM: `set -a; source .env; set +a; python3 pull.py`
+- `./run_daily.sh` re-pulls the CRM into out/ (raw/ stays the frozen baseline)
 
 ## Assignment (verbatim)
 
