@@ -1,6 +1,6 @@
 # Architecture: Bellhaven CRM reconciliation
 
-Status: **plan v3**. v2 fixed gaps 1–8 from the first validation pass; v3 adds the fixes from the second pass (§13). D5, D10 and D11 are locked; D1–D4, D6–D9 and D12–D14 are awaiting Quinn's approval after being mapped to the brief (§11). §0 is the governing rule. Nothing has been written to the CRM yet.
+Status: **plan v3, all decisions locked**. §0 (nothing written without an approved card; when in doubt, propose Needs Review) governs everything.
 
 ## 1. Goal and the source-of-truth rule
 
@@ -59,7 +59,7 @@ scrape.py ─► match.py ─► propose.py ─► app.py (review) ─► apply.
 
 **Candidate evidence, strongest first**
 1. Normalized street + zip equal, **or** normalized street + city + state equal → strong (the second key stops a zip typo from causing a duplicate account)
-2. Phone equal → medium, and only counts when the city or name also agrees (rescues Ashtabula's PO Box and Portsmouth's zip typo)
+2. Same name (after config.NAME_EQUIVALENTS) + same city + state → medium (rescues Ashtabula's PO Box). **Phone is not a match key (D6)**; it's shown on cards as reference only
 3. Name similarity → weak; **never enough to match on its own**. Name-only lookalikes (Amberly Manor in Colorado Springs CO, "New Carlisle" vs Carlisle PA) are shown as *ruled-out* evidence.
 
 **Accounts already resolved (gap 4)**: an account with `duplicate_of_account` set, or with `chow_current_account` set, or with status Needs Review and our `[auto-reconcile]` note tag. They **stay in the candidate pool for matching**, so a flagged account that comes back on the website matches its existing record instead of triggering a duplicate CREATE. They just aren't proposed again. Accounts paired by `chow_current_account` are never proposed as duplicates of each other.
@@ -188,24 +188,26 @@ Flask, one server-rendered page, no front-end build, runs on `localhost:5000`.
 | Alliance `00116ETS45BL7DTQP7`, Coldwater `0016PVXH4B25HWR7QE` | `FLAG_REVIEW` (Needs Review) |
 | 9 Inactive accounts | no action (none match a website location) |
 
-## 11. Decisions
+## 11. Decisions (all locked by Quinn, each mapped to the brief)
 
-| # | Decision | Recommendation | Status |
+Verdicts: ✅ required by the brief · 🟡 interpretation the brief allows · ⚪ brief is silent (our call) · 🔴 departs from the literal wording.
+
+| # | Decision | Brief basis | Verdict |
 |---|---|---|---|
-| D1 | Sandusky: link existing Millstone account vs create a new one | Link existing (`CHOW_LINK`) | **Awaiting approval** (mapped to the brief) |
-| D2 | Alliance and Coldwater (not on website, no history) | Needs Review + note | **Awaiting approval** (mapped to the brief) |
-| D3 | Old operators' $0 copies at a Bellhaven address (Monroe ×2, Erie, Port Clinton) | `DUPLICATE` of the Bellhaven account | **Awaiting approval** (mapped to the brief) |
-| D4 | Kettering kept account | `0016KTS1UAWBRXS09J` (no parent) | **Awaiting approval** (mapped to the brief) |
-| D5 | Names that differ from the website | Rename all 9 to the exact website name. All 9 are classified `MATCH_NEEDS_FIX`: sub-type `name_variant` for the 4 spelling-only differences (Sycamore Ridge, Ashland, Grove City, Dayton), `name_outdated` for the other 5 (Chagrin Falls, Willow Creek, Chesterton, Zanesville, Kettering). Anything we'd write is a fix, and every fix goes through human approval. Address formatting differences are not changed | **Locked (Quinn)** |
-| D6 | Phone numbers | Evidence only; website phone used on new accounts | **Awaiting approval** (mapped to the brief) |
-| D7 | Care type | Keep the CRM value if it's one of the offerings (0 cases today). New accounts get the mapped CRM value (Skilled Nursing / Memory Care / Assisted Living), never the raw website label | **Awaiting approval** (mapped to the brief) |
-| D8 | Contacts | No contact writes; contacts used as evidence only. The contact left on the Owosso duplicate is named in the write-up as a next step | **Awaiting approval** (mapped to the brief) |
-| D9 | Demo reject | `POSSIBLE_MATCH` card for a lookalike (Union Square) | **Awaiting approval** (mapped to the brief) |
-| D10 | Scheduler and decision-log home | Local cron is the main schedule; GH Actions file documented | **Locked (Quinn)** |
-| D11 | LLM inside the pipeline | None. AI is used to build and to cross-check | **Locked (Quinn)** |
-| D12 | Union Square | `CREATE` + `POSSIBLE_MATCH` card for `001GNU41AVXZRLLJ9P` | **Awaiting approval** (mapped to the brief) |
-| D13 | Ashtabula PO Box | Update to the website street; old value kept in the note | **Awaiting approval** (mapped to the brief) |
-| D14 | Sandbox data in the public repo | Keep it, and say in the README that it's fictional | **Awaiting approval** (mapped to the brief) |
+| D1 | `CHOW_LINK` to an existing account **only when it's confirmed**: a high-confidence match (street+zip or street+city+state) under a different owner. Otherwise `CHOW_NEW` as the SOP says. Sandusky `001SXSF4ELF0Z2LGDM` → Millstone Care of Sandusky `0017JP8Z1UQ763BVK3` (same address and care type; Millstone's only account; $0 history) | SOP: preserve old account, point it at the current one | 🟡 (departs from the word "create" only when the new account already exists and is confirmed) |
+| D2 | Under Bellhaven but missing from the website, no buyer found → card proposing **Needs Review** + note | Status/note are the tools; the brief never says missing means closed | 🟡 + §0.8 |
+| D3 | Old operators' $0 copies at a Bellhaven address → `DUPLICATE` (pointer + Inactive) | Duplicate rule; SOP check returns $0 | ✅ (survivor: our ranking, brief gives none) |
+| D4 | Kettering: keep `0016KTS1UAWBRXS09J`, direct move + rename; other two `DUPLICATE` | SOP direct-move branch + duplicate rule | ✅ (survivor: our ranking) |
+| D5 | All 9 names that differ are proposed as fixes (`name_outdated` ×5, `name_variant` ×4) and written when approved | "a match that needs a fix (… an outdated name)" + review app + "corrected CRM" | 🟡 |
+| D6 | Phone: **not used for matching, never written** (incl. new accounts); shown on cards as reference only. No location depends on it (Portsmouth matches on street+city+state, Ashtabula on name+city+state) | Not in the scraper field list | ⚪ |
+| D7 | Care type fixed only when the CRM value isn't one of the website offerings (0 today); new accounts get the mapped CRM value | "care offerings" scraped; fixes are an open list | 🟡 |
+| D8 | No contact writes; contacts used as evidence only | Contacts not mentioned | ⚪ |
+| D9 | Demo reject: Union Square lookalike card (writes nothing) | "approve one, reject one" + end state graded | ✅ |
+| D10 | Local cron is the main schedule; GH Actions file documented, not enabled | "cron entry or a GitHub Actions workflow file is fine" | ✅ |
+| D11 | No LLM inside the pipeline | "nothing in it requires LLM calls" | ✅ |
+| D12 | Union Square: `CREATE`; `001GNU41AVXZRLLJ9P` (Juniper Point) is a lookalike card | "right CRM account"; "no CRM account yet" | ✅ |
+| D13 | Ashtabula PO Box → website street, old value in note; Portsmouth zip 45626 → 45662 | Address/zip scraped; fixes are an open list | 🟡 |
+| D14 | Fictional sandbox data stays in the public repo, labelled; token never committed | Brief: "fictional"; token is personal | ⚪ |
 
 ## 12. Layout
 
