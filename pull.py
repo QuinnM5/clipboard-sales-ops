@@ -1,15 +1,20 @@
-import json, os, urllib.request
-API=os.environ['BH_API']; TOK=os.environ['BH_TOKEN']
-def get(path):
-    r=urllib.request.Request(API+path, headers={'Authorization':'Bearer '+TOK})
-    return json.load(urllib.request.urlopen(r))
-def all_(kind):
-    out=[];p=1
-    while True:
-        d=get(f'/{kind}?page={p}&page_size=50'); out+=d['data']
-        if len(d['data'])<50: break
-        p+=1
-    return out, {k:v for k,v in d.items() if k!='data'}
-for k in ['accounts','contacts']:
-    rows,meta=all_(k); json.dump(rows,open(f'raw/{k}.json','w'),indent=1)
-    print(k,len(rows),meta)
+"""Pull every account and contact into out/. Never touches raw/ (the frozen baseline)."""
+import json
+import os
+
+import config
+import crm_read
+
+
+def main():
+    os.makedirs(config.OUT_DIR, exist_ok=True)
+    s = crm_read._session()
+    for kind in ("accounts", "contacts"):
+        rows = crm_read.get_all(kind, s)
+        path = os.path.join(config.OUT_DIR, f"crm_{kind}.json")
+        json.dump(rows, open(path, "w"), indent=1)
+        print(f"pull: {len(rows)} {kind} -> {path}")
+
+
+if __name__ == "__main__":
+    main()
