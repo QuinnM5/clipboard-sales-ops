@@ -5,20 +5,15 @@
   "name": "Amberly Manor",
   "city": "Hudson",
   "state": "OH",
-  "class": "NO_CRM_ACCOUNT",
-  "match_confidence": null,
-  "fixes": [
-   "create"
-  ],
-  "kept_account": null,
+  "class": "MATCH_OK",
+  "match_confidence": "high",
+  "fixes": [],
+  "kept_account": "00145C1FBF885919B4",
   "other_accounts": [],
   "lookalikes": [
    "0015D74ZLRY810RGY5"
   ],
-  "proposal_ids": [
-   "290f12e947",
-   "a561b20ad4"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -27,17 +22,13 @@
   "name": "Bellhaven at Sycamore Ridge",
   "city": "Miamisburg",
   "state": "OH",
-  "class": "MATCH_NEEDS_FIX",
+  "class": "MATCH_OK",
   "match_confidence": "high",
-  "fixes": [
-   "name_variant"
-  ],
+  "fixes": [],
   "kept_account": "00191H7JR16471SZ34",
   "other_accounts": [],
   "lookalikes": [],
-  "proposal_ids": [
-   "c4574cd48e"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -46,20 +37,15 @@
   "name": "Bellhaven at Union Square",
   "city": "New Albany",
   "state": "OH",
-  "class": "NO_CRM_ACCOUNT",
-  "match_confidence": null,
-  "fixes": [
-   "create"
-  ],
-  "kept_account": null,
+  "class": "MATCH_OK",
+  "match_confidence": "high",
+  "fixes": [],
+  "kept_account": "001ED235015AA67AEF",
   "other_accounts": [],
   "lookalikes": [
    "001GNU41AVXZRLLJ9P"
   ],
-  "proposal_ids": [
-   "3fc63fd757",
-   "466cf97157"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -83,17 +69,13 @@
   "name": "Bellhaven Crossings of Lima",
   "city": "Lima",
   "state": "OH",
-  "class": "MATCH_NEEDS_FIX",
+  "class": "MATCH_OK",
   "match_confidence": "high",
-  "fixes": [
-   "parent"
-  ],
+  "fixes": [],
   "kept_account": "001LGFPBJY4N9MB6KL",
   "other_accounts": [],
   "lookalikes": [],
-  "proposal_ids": [
-   "4ba23ecd70"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -102,21 +84,16 @@
   "name": "Bellhaven Gardens of Monroe",
   "city": "Monroe",
   "state": "MI",
-  "class": "MATCH_NEEDS_FIX",
+  "class": "MATCH_OK",
   "match_confidence": "high",
-  "fixes": [
-   "duplicate"
-  ],
+  "fixes": [],
   "kept_account": "001U1750VLVJAGG1S5",
   "other_accounts": [
    "0011AB44D05WLA9HTX",
    "00159PL81N38KM4FHM"
   ],
   "lookalikes": [],
-  "proposal_ids": [
-   "fe5944375d",
-   "21bdc0cbc6"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -125,17 +102,13 @@
   "name": "Bellhaven Healthcare Centre of Ashland",
   "city": "Ashland",
   "state": "OH",
-  "class": "MATCH_NEEDS_FIX",
+  "class": "MATCH_OK",
   "match_confidence": "high",
-  "fixes": [
-   "name_variant"
-  ],
+  "fixes": [],
   "kept_account": "001RJ0D7Z5MAZN5HX5",
   "other_accounts": [],
   "lookalikes": [],
-  "proposal_ids": [
-   "70bc548552"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -144,17 +117,13 @@
   "name": "Bellhaven Meadows of Findlay",
   "city": "Findlay",
   "state": "OH",
-  "class": "MATCH_NEEDS_FIX",
+  "class": "MATCH_OK",
   "match_confidence": "high",
-  "fixes": [
-   "parent"
-  ],
+  "fixes": [],
   "kept_account": "001UKEFGADQ8YCZ4YM",
   "other_accounts": [],
   "lookalikes": [],
-  "proposal_ids": [
-   "fa77d13537"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -163,17 +132,13 @@
   "name": "Bellhaven of Ashtabula",
   "city": "Ashtabula",
   "state": "OH",
-  "class": "MATCH_NEEDS_FIX",
-  "match_confidence": "medium",
-  "fixes": [
-   "address"
-  ],
+  "class": "MATCH_OK",
+  "match_confidence": "high",
+  "fixes": [],
   "kept_account": "001NXP9X46CWEPSLSV",
   "other_accounts": [],
   "lookalikes": [],
-  "proposal_ids": [
-   "458548fd45"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -182,17 +147,13 @@
   "name": "Bellhaven of Batavia",
   "city": "Batavia",
   "state": "OH",
-  "class": "NO_CRM_ACCOUNT",
-  "match_confidence": null,
-  "fixes": [
-   "create"
-  ],
-  "kept_account": null,
+  "class": "MATCH_OK",
+  "match_confidence": "high",
+  "fixes": [],
+  "kept_account": "00132C0F305A399049",
   "other_accounts": [],
   "lookalikes": [],
-  "proposal_ids": [
-   "3fce805b15"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -201,17 +162,13 @@
   "name": "Bellhaven of Carlisle",
   "city": "Carlisle",
   "state": "PA",
-  "class": "NO_CRM_ACCOUNT",
-  "match_confidence": null,
-  "fixes": [
-   "create"
-  ],
-  "kept_account": null,
+  "class": "MATCH_OK",
+  "match_confidence": "high",
+  "fixes": [],
+  "kept_account": "0014E7EB3F1805377D",
   "other_accounts": [],
   "lookalikes": [],
-  "proposal_ids": [
-   "cf54fdc81e"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -220,17 +177,13 @@
   "name": "Bellhaven of Chagrin Falls",
   "city": "Chagrin Falls",
   "state": "OH",
-  "class": "MATCH_NEEDS_FIX",
+  "class": "MATCH_OK",
   "match_confidence": "high",
-  "fixes": [
-   "name_outdated"
-  ],
+  "fixes": [],
   "kept_account": "001RJU1X4NBWC1Q0G7",
   "other_accounts": [],
   "lookalikes": [],
-  "proposal_ids": [
-   "de6965c42b"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -239,17 +192,13 @@
   "name": "Bellhaven of Chesterton",
   "city": "Chesterton",
   "state": "IN",
-  "class": "MATCH_NEEDS_FIX",
+  "class": "MATCH_OK",
   "match_confidence": "high",
-  "fixes": [
-   "name_outdated"
-  ],
+  "fixes": [],
   "kept_account": "0013NUZQHQUEZ8DXEG",
   "other_accounts": [],
   "lookalikes": [],
-  "proposal_ids": [
-   "7864d7ec4d"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -303,24 +252,16 @@
   "name": "Bellhaven of Kettering",
   "city": "Kettering",
   "state": "OH",
-  "class": "MATCH_NEEDS_FIX",
+  "class": "MATCH_OK",
   "match_confidence": "high",
-  "fixes": [
-   "parent",
-   "name_outdated",
-   "duplicate"
-  ],
+  "fixes": [],
   "kept_account": "0016KTS1UAWBRXS09J",
   "other_accounts": [
    "001WR41PYNWXCAE2X4",
    "001B7XZAA3AFALS9GP"
   ],
   "lookalikes": [],
-  "proposal_ids": [
-   "4c9ebb83a0",
-   "07ce68ee23",
-   "e016c04701"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -346,18 +287,15 @@
   "name": "Bellhaven of Marietta",
   "city": "Marietta",
   "state": "OH",
-  "class": "MATCH_NEEDS_FIX",
+  "class": "MATCH_OK",
   "match_confidence": "high",
-  "fixes": [
-   "parent",
-   "chow"
+  "fixes": [],
+  "kept_account": "001D34A8B4F8DC9F7B",
+  "other_accounts": [
+   "001A34WFSUYHCRBLFT"
   ],
-  "kept_account": "001A34WFSUYHCRBLFT",
-  "other_accounts": [],
   "lookalikes": [],
-  "proposal_ids": [
-   "2f4947c5e9"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -411,19 +349,15 @@
   "name": "Bellhaven of Owosso",
   "city": "Owosso",
   "state": "MI",
-  "class": "MATCH_NEEDS_FIX",
+  "class": "MATCH_OK",
   "match_confidence": "high",
-  "fixes": [
-   "duplicate"
-  ],
+  "fixes": [],
   "kept_account": "001EGU7BMJ942ZTRE6",
   "other_accounts": [
    "001QU150PM4Z15UA71"
   ],
   "lookalikes": [],
-  "proposal_ids": [
-   "ed96840879"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -432,19 +366,15 @@
   "name": "Bellhaven of Port Clinton",
   "city": "Port Clinton",
   "state": "OH",
-  "class": "MATCH_NEEDS_FIX",
+  "class": "MATCH_OK",
   "match_confidence": "high",
-  "fixes": [
-   "duplicate"
-  ],
+  "fixes": [],
   "kept_account": "001UELXDAKFRKB8932",
   "other_accounts": [
    "001JD2MWRA74LTSN24"
   ],
   "lookalikes": [],
-  "proposal_ids": [
-   "317561413d"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -453,17 +383,13 @@
   "name": "Bellhaven of Portsmouth",
   "city": "Portsmouth",
   "state": "OH",
-  "class": "MATCH_NEEDS_FIX",
+  "class": "MATCH_OK",
   "match_confidence": "high",
-  "fixes": [
-   "address"
-  ],
+  "fixes": [],
   "kept_account": "001CF3LDWVRGL09P4F",
   "other_accounts": [],
   "lookalikes": [],
-  "proposal_ids": [
-   "bb13fa386a"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -487,18 +413,15 @@
   "name": "Bellhaven of Tiffin",
   "city": "Tiffin",
   "state": "OH",
-  "class": "MATCH_NEEDS_FIX",
+  "class": "MATCH_OK",
   "match_confidence": "high",
-  "fixes": [
-   "parent",
-   "chow"
+  "fixes": [],
+  "kept_account": "001B85F9D343B1D4A4",
+  "other_accounts": [
+   "001U6RW32TY0WSXZZB"
   ],
-  "kept_account": "001U6RW32TY0WSXZZB",
-  "other_accounts": [],
   "lookalikes": [],
-  "proposal_ids": [
-   "7b42bd7831"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -522,18 +445,13 @@
   "name": "Bellhaven of Zanesville",
   "city": "Zanesville",
   "state": "OH",
-  "class": "MATCH_NEEDS_FIX",
+  "class": "MATCH_OK",
   "match_confidence": "high",
-  "fixes": [
-   "parent",
-   "name_outdated"
-  ],
+  "fixes": [],
   "kept_account": "001H1JMVZWP46D5VUF",
   "other_accounts": [],
   "lookalikes": [],
-  "proposal_ids": [
-   "f948bc540b"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -542,17 +460,13 @@
   "name": "Bellhaven Rehabilitation & Nursing of Grove City",
   "city": "Grove City",
   "state": "OH",
-  "class": "MATCH_NEEDS_FIX",
+  "class": "MATCH_OK",
   "match_confidence": "high",
-  "fixes": [
-   "name_variant"
-  ],
+  "fixes": [],
   "kept_account": "001TZCSTBZFM6K5BGN",
   "other_accounts": [],
   "lookalikes": [],
-  "proposal_ids": [
-   "4b262cc201"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -561,19 +475,15 @@
   "name": "Bellhaven Shores of Erie",
   "city": "Erie",
   "state": "PA",
-  "class": "MATCH_NEEDS_FIX",
+  "class": "MATCH_OK",
   "match_confidence": "high",
-  "fixes": [
-   "duplicate"
-  ],
+  "fixes": [],
   "kept_account": "001CVBBCSDM7YHN220",
   "other_accounts": [
    "001BLYF02K97SZLZHH"
   ],
   "lookalikes": [],
-  "proposal_ids": [
-   "8dfd8f2b3e"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -597,17 +507,13 @@
   "name": "Bellhaven Willow Creek",
   "city": "Portage",
   "state": "MI",
-  "class": "MATCH_NEEDS_FIX",
+  "class": "MATCH_OK",
   "match_confidence": "high",
-  "fixes": [
-   "name_outdated"
-  ],
+  "fixes": [],
   "kept_account": "0017MN2JYAJBDS8WQZ",
   "other_accounts": [],
   "lookalikes": [],
-  "proposal_ids": [
-   "9e7f27a277"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -631,17 +537,13 @@
   "name": "The Arbors at Bellhaven - Dayton",
   "city": "Dayton",
   "state": "OH",
-  "class": "MATCH_NEEDS_FIX",
+  "class": "MATCH_OK",
   "match_confidence": "high",
-  "fixes": [
-   "name_variant"
-  ],
+  "fixes": [],
   "kept_account": "0010KJFP601YNTZVDA",
   "other_accounts": [],
   "lookalikes": [],
-  "proposal_ids": [
-   "a4e4b4a5f0"
-  ],
+  "proposal_ids": [],
   "detail": ""
  },
  {
@@ -652,16 +554,12 @@
   "state": "OH",
   "class": "NOT_ON_WEBSITE",
   "match_confidence": null,
-  "fixes": [
-   "not_on_website"
-  ],
+  "fixes": [],
   "kept_account": "00116ETS45BL7DTQP7",
   "other_accounts": [],
   "lookalikes": [],
-  "proposal_ids": [
-   "1ca9cb3d30"
-  ],
-  "detail": "UNKNOWN"
+  "proposal_ids": [],
+  "detail": "UNKNOWN (already settled)"
  },
  {
   "kind": "account",
@@ -671,16 +569,12 @@
   "state": "MI",
   "class": "NOT_ON_WEBSITE",
   "match_confidence": null,
-  "fixes": [
-   "not_on_website"
-  ],
+  "fixes": [],
   "kept_account": "0016PVXH4B25HWR7QE",
   "other_accounts": [],
   "lookalikes": [],
-  "proposal_ids": [
-   "c07cb0e5d3"
-  ],
-  "detail": "UNKNOWN"
+  "proposal_ids": [],
+  "detail": "UNKNOWN (already settled)"
  },
  {
   "kind": "account",
@@ -690,18 +584,13 @@
   "state": "OH",
   "class": "NOT_ON_WEBSITE",
   "match_confidence": null,
-  "fixes": [
-   "chow",
-   "sold"
-  ],
+  "fixes": [],
   "kept_account": "001SXSF4ELF0Z2LGDM",
   "other_accounts": [
    "0017JP8Z1UQ763BVK3"
   ],
   "lookalikes": [],
-  "proposal_ids": [
-   "4763be040a"
-  ],
-  "detail": "SOLD"
+  "proposal_ids": [],
+  "detail": "SOLD (already settled)"
  }
 ]

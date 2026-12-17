@@ -81,7 +81,17 @@ I also overrode the AI where my judgment differed: missing from the website beca
 
 ## End state
 
-*(Filled in after the review session: cards approved and rejected, and `verify.py` output.)*
+Review completed 2026-12-17. 31 cards decided: 29 approved, 2 rejected (the Union Square Senior Living and Colorado Amberly Manor lookalikes). The first 3 (Marietta approve, Union Square reject, Lima approve) were decided by Quinn on camera; the remaining 28 were applied by Claude at Quinn's direction, following the checklist agreed beforehand, and are logged with reviewer "Claude (for Quinn)" in `state/decisions.jsonl`.
+
+`verify.py` against the live CRM: **OK**, all 31 approved write steps present.
+
+- Every one of the 35 website communities has an Active account under Bellhaven, named exactly as on the website.
+- 36 Active Bellhaven accounts: the 35 plus Bellhaven of Sandusky, kept as-is under the SOP (its `chow_current_account` points to Millstone Care of Sandusky).
+- Change-of-ownership old accounts (Marietta, Tiffin, Sandusky) differ from the baseline only in `chow_current_account`.
+- 7 duplicates, all Inactive, all pointing at Active accounts. Alliance and Coldwater are Needs Review.
+- 6 accounts created: Amberly Manor, Bellhaven at Union Square, Bellhaven of Batavia, Bellhaven of Carlisle, and the new Bellhaven of Marietta and Bellhaven of Tiffin.
+- No phone numbers changed; no account outside the Bellhaven scope was touched.
+- A re-run after review: 0 new cards, 0 open, 31 decided, none re-proposed.
 
 ## Next steps
 
