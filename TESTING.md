@@ -7,6 +7,20 @@ Two kinds of protection:
 
 No test touches the real CRM. Everything that writes runs against `FakeCRM`, an in-memory stand-in that applies the real API's rules (status must be Active / Inactive / Needs Review, the mutable-field allowlist, `name` required on create, 404 on an unknown ID) and records every call.
 
+## 0. Tests for "nothing is written without an approved card" (ARCHITECTURE §0)
+
+| Test | Checks |
+|---|---|
+| **Single write path** | static scan: `requests.post`/`.patch` (or any HTTP write) appears only in `crm_write.py`; `crm_write` is imported only by `apply.py`; `apply.apply` is called only from the app's Approve route |
+| **Write client refuses without approval** | call `crm_write` directly with no `approved` record → raises `NotApproved`, `FakeCRM` sees zero calls |
+| **Approval covers only what was shown** | approve a card, then tamper with its planned calls (different body or an extra field) → refused, zero calls |
+| **One card, one approval** | approving card A in a facility group makes no calls for card B; B shows "waiting on A" |
+| **No automatic retry** | approval fails → the daily job runs → zero write calls; the card is back in the queue |
+| **Daily job and page loads are read-only** | full `run_daily.sh` plus GET on every app route → zero POST/PATCH |
+| **No bulk approve** | the app has no route that approves more than one proposal per request |
+| **Card shows every call** | for each proposal type, the rendered card contains every method, endpoint and JSON body (including note text) that `apply` sends |
+| **Lookalike cards never write** | approve and reject a `POSSIBLE_MATCH` → zero CRM calls; only `state/match_overrides.json` changes |
+
 ## 1. Unit tests (pure functions, no network)
 
 | Area | Cases |

@@ -1,6 +1,6 @@
 # Architecture: Bellhaven CRM reconciliation
 
-Status: **plan v3**. v2 fixed gaps 1–8 from the first validation pass; v3 adds the fixes from the second pass (§13). Decisions D5, D10 and D11 are locked; the rest are pending with Quinn (§11). Nothing has been written to the CRM yet.
+Status: **plan v3**. v2 fixed gaps 1–8 from the first validation pass; v3 adds the fixes from the second pass (§13). All decisions are locked (§11). §0 is the governing rule. Nothing has been written to the CRM yet.
 
 ## 1. Goal and the source-of-truth rule
 
@@ -12,6 +12,19 @@ Make the CRM's Bellhaven hierarchy match the operator's website, and leave a rev
 | Account identity, billing history (`lifetime_revenue`, `outstanding_ar`), contacts | **CRM** |
 
 Phone numbers are **evidence only**, never proposed as changes. The brief's scraper field list leaves out phone, and a CRM phone may be a billing line.
+
+## 0. The rule above all others: nothing is written without an approved card
+
+**No change of any kind reaches the CRM unless a human has approved a card showing that exact change.** This covers every POST and PATCH: field fixes, parent moves, notes, status changes, duplicates, both steps of a change of ownership, new accounts, retries and resumes. There are no exceptions: no auto-approve, no bulk "approve all", no write from the daily job, setup scripts or tests against the live sandbox.
+
+How the code enforces it (enforcement, not convention):
+1. **One write path.** Only `crm_write.py` can send POST/PATCH. It's imported only by `apply.py`, and `apply.apply()` is called only from the app's Approve handler (a POST route). A CI test scans the code and fails if POST/PATCH appears anywhere else.
+2. **Approval check inside the write client.** `crm_write` refuses any call unless `state/decisions.jsonl` holds an `approved` record for that proposal ID, written by the Approve handler seconds earlier with the reviewer's name. The calls must also be exactly the ones listed on the card the reviewer saw (compared by hash).
+3. **The card shows every call.** Method, endpoint and the exact JSON body for each step, including the literal note text. What the reviewer sees is what gets sent.
+4. **One card, one approval.** Approving a card never applies another card. Dependent cards (e.g. duplicates waiting on their kept account's move) show "waiting on <card>" and need their own approval once unblocked.
+5. **Retries are human too.** A failed, partial or stale approval comes back as a card on the next run. Resuming it needs a new click. The daily job never retries a write.
+6. **Lookalike cards** (`POSSIBLE_MATCH`) write nothing to the CRM. Approving one only records a local match override, and any resulting change arrives as a new card on the next run.
+7. **Setup has no CRM writes either.** Field names come from the API's own validation messages (mutable-field list, required `name`, status values). The first approved card confirms them live; there is no test write.
 
 ## 2. Pipeline
 
@@ -124,7 +137,7 @@ If the kept account itself needs a parent move, `needs_chow` runs on it.
 3. **Decision log** `state/decisions.jsonl` (append-only, flushed after each line): `{proposal_id, outcome, reviewer, reason, ts, api_responses}`. **Only `applied` and `rejected` settle a proposal.** `approved_failed`, `partial` and `stale` don't, so those come back next run (a `partial` resumes from its last finished step).
 4. **Check before writing**: on approval, `apply.py` re-reads every account it will touch and compares it with the proposal's recorded "before". The comparison covers the fields being written **plus `parent_id`, `lifetime_revenue`, `outstanding_ar` and `status`**, and `needs_chow` is re-run. Any difference blocks the write and marks the proposal `stale`. The account is also re-read just before each step of a multi-step write, so notes are appended to the latest value.
 5. **Approve works only once**: Approve is a POST-only handler with a per-proposal lock; a second click while one is running is refused. Page loads never write.
-6. **Two-step change of ownership**: after the `POST`, the new account's ID is saved to the log *before* the second `PATCH`. A retry reuses it. As a backstop, before any `POST` we search by address under the target parent for an account we created (`created_by_candidate`).
+6. **Two-step change of ownership**: after the `POST`, the new account's ID is saved to the log *before* the second `PATCH`. A retry (only ever after a new human click, §0.5) reuses it. As a backstop, before any `POST` we search by address under the target parent for an account we created (`created_by_candidate`).
 
 ## 7. Review app
 
@@ -178,20 +191,20 @@ Flask, one server-rendered page, no front-end build, runs on `localhost:5000`.
 
 | # | Decision | Recommendation | Status |
 |---|---|---|---|
-| D1 | Sandusky: link existing Millstone account vs create a new one | Link existing (`CHOW_LINK`) | **Pending** |
-| D2 | Alliance and Coldwater (not on website, no history) | Needs Review + note | **Pending** |
-| D3 | Old operators' $0 copies at a Bellhaven address (Monroe ×2, Erie, Port Clinton) | `DUPLICATE` of the Bellhaven account | **Pending** |
-| D4 | Kettering kept account | `0016KTS1UAWBRXS09J` (no parent) | **Pending** |
+| D1 | Sandusky: link existing Millstone account vs create a new one | Link existing (`CHOW_LINK`) | **Locked (Quinn)** |
+| D2 | Alliance and Coldwater (not on website, no history) | Needs Review + note | **Locked (Quinn)** |
+| D3 | Old operators' $0 copies at a Bellhaven address (Monroe ×2, Erie, Port Clinton) | `DUPLICATE` of the Bellhaven account | **Locked (Quinn)** |
+| D4 | Kettering kept account | `0016KTS1UAWBRXS09J` (no parent) | **Locked (Quinn)** |
 | D5 | Names that differ from the website | Rename all 9 to the exact website name. All 9 are classified `MATCH_NEEDS_FIX`: sub-type `name_variant` for the 4 spelling-only differences (Sycamore Ridge, Ashland, Grove City, Dayton), `name_outdated` for the other 5 (Chagrin Falls, Willow Creek, Chesterton, Zanesville, Kettering). Anything we'd write is a fix, and every fix goes through human approval. Address formatting differences are not changed | **Locked (Quinn)** |
-| D6 | Phone numbers | Evidence only; website phone used on new accounts | **Pending** |
-| D7 | Care type | Keep the CRM value if it's one of the offerings (0 cases today). New accounts get the mapped CRM value (Skilled Nursing / Memory Care / Assisted Living), never the raw website label | **Pending** |
-| D8 | Contacts | No contact writes; contacts used as evidence only. The contact left on the Owosso duplicate is named in the write-up as a next step | **Pending** |
-| D9 | Demo reject | `POSSIBLE_MATCH` card for a lookalike (Union Square) | **Pending** |
+| D6 | Phone numbers | Evidence only; website phone used on new accounts | **Locked (Quinn)** |
+| D7 | Care type | Keep the CRM value if it's one of the offerings (0 cases today). New accounts get the mapped CRM value (Skilled Nursing / Memory Care / Assisted Living), never the raw website label | **Locked (Quinn)** |
+| D8 | Contacts | No contact writes; contacts used as evidence only. The contact left on the Owosso duplicate is named in the write-up as a next step | **Locked (Quinn)** |
+| D9 | Demo reject | `POSSIBLE_MATCH` card for a lookalike (Union Square) | **Locked (Quinn)** |
 | D10 | Scheduler and decision-log home | Local cron is the main schedule; GH Actions file documented | **Locked (Quinn)** |
 | D11 | LLM inside the pipeline | None. AI is used to build and to cross-check | **Locked (Quinn)** |
-| D12 | Union Square | `CREATE` + `POSSIBLE_MATCH` card for `001GNU41AVXZRLLJ9P` | **Pending** |
-| D13 | Ashtabula PO Box | Update to the website street; old value kept in the note | **Pending** |
-| D14 | Sandbox data in the public repo | Keep it, and say in the README that it's fictional | **Pending** |
+| D12 | Union Square | `CREATE` + `POSSIBLE_MATCH` card for `001GNU41AVXZRLLJ9P` | **Locked (Quinn)** |
+| D13 | Ashtabula PO Box | Update to the website street; old value kept in the note | **Locked (Quinn)** |
+| D14 | Sandbox data in the public repo | Keep it, and say in the README that it's fictional | **Locked (Quinn)** |
 
 ## 12. Layout
 
@@ -226,4 +239,4 @@ ARCHITECTURE.md  WRITEUP.md  README.md
 | R11 | No way to override a match | `POSSIBLE_MATCH` + `match_overrides.json` | §4, §5 |
 | R12 | Half of a decision could be approved | One proposal per account-level decision | §5 |
 | R13 | Phone-only match too loose | Needs the city or name to agree | §4 |
-| R14 | Request body for writes undocumented | First build step: one test write (a note append) to confirm field names. Validation already probed: required `name`, status enum, mutable-field list | build |
+| R14 | Request body for writes undocumented | **No test write** (it would break §0). Field names come from the API's validation messages (required `name`, status enum, mutable-field list); the first approved card confirms them, and `verify.py` checks every write landed | §0 |
