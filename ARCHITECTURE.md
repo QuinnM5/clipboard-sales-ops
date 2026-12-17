@@ -1,6 +1,6 @@
 # Architecture: Bellhaven CRM reconciliation
 
-Status: **plan v3**. v2 fixed gaps 1–8 from the first validation pass; v3 adds the fixes from the second pass (§13). All decisions are locked (§11). §0 is the governing rule. Nothing has been written to the CRM yet.
+Status: **plan v3**. v2 fixed gaps 1–8 from the first validation pass; v3 adds the fixes from the second pass (§13). D5, D10 and D11 are locked; D1–D4, D6–D9 and D12–D14 are awaiting Quinn's approval after being mapped to the brief (§11). §0 is the governing rule. Nothing has been written to the CRM yet.
 
 ## 1. Goal and the source-of-truth rule
 
@@ -191,20 +191,20 @@ Flask, one server-rendered page, no front-end build, runs on `localhost:5000`.
 
 | # | Decision | Recommendation | Status |
 |---|---|---|---|
-| D1 | Sandusky: link existing Millstone account vs create a new one | Link existing (`CHOW_LINK`) | **Locked (Quinn)** |
-| D2 | Alliance and Coldwater (not on website, no history) | Needs Review + note | **Locked (Quinn)** |
-| D3 | Old operators' $0 copies at a Bellhaven address (Monroe ×2, Erie, Port Clinton) | `DUPLICATE` of the Bellhaven account | **Locked (Quinn)** |
-| D4 | Kettering kept account | `0016KTS1UAWBRXS09J` (no parent) | **Locked (Quinn)** |
+| D1 | Sandusky: link existing Millstone account vs create a new one | Link existing (`CHOW_LINK`) | **Awaiting approval** (mapped to the brief) |
+| D2 | Alliance and Coldwater (not on website, no history) | Needs Review + note | **Awaiting approval** (mapped to the brief) |
+| D3 | Old operators' $0 copies at a Bellhaven address (Monroe ×2, Erie, Port Clinton) | `DUPLICATE` of the Bellhaven account | **Awaiting approval** (mapped to the brief) |
+| D4 | Kettering kept account | `0016KTS1UAWBRXS09J` (no parent) | **Awaiting approval** (mapped to the brief) |
 | D5 | Names that differ from the website | Rename all 9 to the exact website name. All 9 are classified `MATCH_NEEDS_FIX`: sub-type `name_variant` for the 4 spelling-only differences (Sycamore Ridge, Ashland, Grove City, Dayton), `name_outdated` for the other 5 (Chagrin Falls, Willow Creek, Chesterton, Zanesville, Kettering). Anything we'd write is a fix, and every fix goes through human approval. Address formatting differences are not changed | **Locked (Quinn)** |
-| D6 | Phone numbers | Evidence only; website phone used on new accounts | **Locked (Quinn)** |
-| D7 | Care type | Keep the CRM value if it's one of the offerings (0 cases today). New accounts get the mapped CRM value (Skilled Nursing / Memory Care / Assisted Living), never the raw website label | **Locked (Quinn)** |
-| D8 | Contacts | No contact writes; contacts used as evidence only. The contact left on the Owosso duplicate is named in the write-up as a next step | **Locked (Quinn)** |
-| D9 | Demo reject | `POSSIBLE_MATCH` card for a lookalike (Union Square) | **Locked (Quinn)** |
+| D6 | Phone numbers | Evidence only; website phone used on new accounts | **Awaiting approval** (mapped to the brief) |
+| D7 | Care type | Keep the CRM value if it's one of the offerings (0 cases today). New accounts get the mapped CRM value (Skilled Nursing / Memory Care / Assisted Living), never the raw website label | **Awaiting approval** (mapped to the brief) |
+| D8 | Contacts | No contact writes; contacts used as evidence only. The contact left on the Owosso duplicate is named in the write-up as a next step | **Awaiting approval** (mapped to the brief) |
+| D9 | Demo reject | `POSSIBLE_MATCH` card for a lookalike (Union Square) | **Awaiting approval** (mapped to the brief) |
 | D10 | Scheduler and decision-log home | Local cron is the main schedule; GH Actions file documented | **Locked (Quinn)** |
 | D11 | LLM inside the pipeline | None. AI is used to build and to cross-check | **Locked (Quinn)** |
-| D12 | Union Square | `CREATE` + `POSSIBLE_MATCH` card for `001GNU41AVXZRLLJ9P` | **Locked (Quinn)** |
-| D13 | Ashtabula PO Box | Update to the website street; old value kept in the note | **Locked (Quinn)** |
-| D14 | Sandbox data in the public repo | Keep it, and say in the README that it's fictional | **Locked (Quinn)** |
+| D12 | Union Square | `CREATE` + `POSSIBLE_MATCH` card for `001GNU41AVXZRLLJ9P` | **Awaiting approval** (mapped to the brief) |
+| D13 | Ashtabula PO Box | Update to the website street; old value kept in the note | **Awaiting approval** (mapped to the brief) |
+| D14 | Sandbox data in the public repo | Keep it, and say in the README that it's fictional | **Awaiting approval** (mapped to the brief) |
 
 ## 12. Layout
 
