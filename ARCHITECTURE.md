@@ -25,6 +25,7 @@ How the code enforces it (enforcement, not convention):
 5. **Retries are human too.** A failed, partial or stale approval comes back as a card on the next run. Resuming it needs a new click. The daily job never retries a write.
 6. **Lookalike cards** (`POSSIBLE_MATCH`) write nothing to the CRM. Approving one only records a local match override, and any resulting change arrives as a new card on the next run.
 7. **Setup has no CRM writes either.** Field names come from the API's own validation messages (mutable-field list, required `name`, status values). The first approved card confirms them live; there is no test write.
+8. **When in doubt, propose Needs Review.** If the evidence doesn't settle a question, the card proposes status Needs Review with a note explaining what's uncertain, and a person decides. The pipeline never concludes Inactive, a parent change or a new account from ambiguous evidence. Covers: under Bellhaven but missing from the website with no buyer found; a duplicate copy that has billing history; name-only lookalikes (POSSIBLE_MATCH card); blank or unreadable billing figures (blocked card).
 
 ## 2. Pipeline
 
