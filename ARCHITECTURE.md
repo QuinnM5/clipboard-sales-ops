@@ -1,0 +1,224 @@
+# Architecture: Bellhaven CRM reconciliation
+
+Status: **plan v3**. v2 fixed gaps 1–8 from the first validation pass; v3 adds the fixes from the second pass (§13). Decisions D10 and D11 are locked; D1–D9 and D12–D14 are pending with Quinn (§11). Nothing has been written to the CRM yet.
+
+## 1. Goal and the source-of-truth rule
+
+Make the CRM's Bellhaven hierarchy match the operator's website, and leave a reviewable trail of how every change was decided.
+
+| Question | Source of truth |
+|---|---|
+| Does a location exist and belong to Bellhaven? Name, street, city, state, zip, care offerings | **Website** |
+| Account identity, billing history (`lifetime_revenue`, `outstanding_ar`), contacts | **CRM** |
+
+Phone numbers are **evidence only**, never proposed as changes. The brief's scraper field list leaves out phone, and a CRM phone may be a billing line.
+
+## 2. Pipeline
+
+```
+scrape.py ─► match.py ─► propose.py ─► app.py (review) ─► apply.py ─► state/decisions.jsonl
+ website     website ↔ CRM  proposals vs     approve /        API writes     ▲
+ locations   + 4-way class  current CRM      reject           (on approve)   │
+     └──────────── daily job runs scrape → match → propose only ──────────────┘
+```
+
+| Stage | Output (git-tracked under `out/`) |
+|---|---|
+| `scrape.py` | `out/locations.json`: one row per website location |
+| `pull.py` | `out/crm_accounts.json`, `out/crm_contacts.json` (a fresh pull every run; **never writes to `raw/`**, the frozen baseline) |
+| `match.py` | `out/classification.csv`: one row per location **and** per Bellhaven-parent account (gap 1) |
+| `propose.py` | `out/proposals.json`: undecided proposals only |
+| `app.py` | Review UI; approve calls `apply.py` |
+| `verify.py` | Re-pulls the CRM after review and checks that every approved write landed |
+
+`run_daily.sh` = pull → scrape → match → propose. **It never writes to the CRM.**
+
+## 3. Scraper
+
+- Crawls the site instead of reading only the directory: starts at `/` and `/communities`, follows `?page=N` and every `/communities/<slug>` link found anywhere. **Bellhaven Meadows of Findlay is linked only from the homepage**, and the directory says "34 listed" while the homepage says 35.
+- Parses each detail page: name, street, city, state, zip, care offerings (list), plus administrator and phone as evidence.
+- Fails loudly if a detail page doesn't parse, or if the location count drops more than 20% from the last run (protects against a site redesign wiping out the data).
+
+## 4. Matching and classification (gap 1)
+
+**Normalization (`config.py`)**: lowercase, strip punctuation, map street suffixes and directions (Boulevard→blvd, Northwest→nw, Pk→pike, West→w…), 5-digit zip. Care types: Memory Support→Memory Care, Short-Term Rehabilitation & Nursing→Skilled Nursing, Assisted Living→Assisted Living.
+
+**Candidate evidence, strongest first**
+1. Normalized street + zip equal, **or** normalized street + city + state equal → strong (the second key stops a zip typo from causing a duplicate account)
+2. Phone equal → medium, and only counts when the city or name also agrees (rescues Ashtabula's PO Box and Portsmouth's zip typo)
+3. Name similarity → weak; **never enough to match on its own**. Name-only lookalikes (Amberly Manor in Colorado Springs CO, "New Carlisle" vs Carlisle PA) are shown as *ruled-out* evidence.
+
+**Accounts already resolved (gap 4)**: an account with `duplicate_of_account` set, or with `chow_current_account` set, or with status Needs Review and our `[auto-reconcile]` note tag. They **stay in the candidate pool for matching**, so a flagged account that comes back on the website matches its existing record instead of triggering a duplicate CREATE. They just aren't proposed again. Accounts paired by `chow_current_account` are never proposed as duplicates of each other.
+
+**Lookalikes**: a name-only candidate in the same city or zip as a website location (Union Square Senior Living `001GNU41AVXZRLLJ9P` vs Bellhaven at Union Square; Amberly Manor CO vs Hudson OH) produces a `POSSIBLE_MATCH` card (§5).
+
+**Match overrides**: `state/match_overrides.json` maps location slug → account ID, or slug → `"none"`. A reviewer's POSSIBLE_MATCH decision writes here, and the matcher applies overrides before scoring.
+
+**Classification (`out/classification.csv`)**, matching the brief's categories:
+
+| Class | Meaning |
+|---|---|
+| `MATCH_OK` | One account, correct parent, no substantive differences |
+| `MATCH_NEEDS_FIX` | Matched, but wrong parent / outdated name / stale address / care type / duplicates present (sub-reasons listed) |
+| `NO_CRM_ACCOUNT` | On the website, no CRM account at its address or phone |
+| `NOT_ON_WEBSITE` | Under the Bellhaven parent, no website location matches. Sub-reasons: `SOLD` (another operator's account at the same address) or `UNKNOWN` |
+
+**Completeness check (gap 8)**: every website location and every Bellhaven-parent account in *this run's* pull must appear exactly once, or the run fails. Counts are computed each run, never hardcoded (they change as approvals land).
+
+**Differences are checked on normalized values (gap 6)**: "Logan Boulevard" vs "Logan Blvd" is not a proposal; a PO Box vs a street address is.
+
+## 5. Proposals and exactly what each one writes
+
+| Type | Trigger | API writes on approval |
+|---|---|---|
+| `UPDATE` | Matched account under the correct parent with substantive differences in name / street / city / state / zip / care type | `PATCH` changed fields + note |
+| `REPARENT` | Needs a parent move **and** the change-of-ownership check says no | `PATCH parent_id` (+ any `UPDATE` fields) + note |
+| `CHOW_NEW` | Needs a parent move **and** the change-of-ownership check says yes, no account under the correct parent yet | 1. `POST` new account under the correct parent with website values + note. 2. `PATCH` old account: **only** `chow_current_account = <new id>` (gap 2) |
+| `CHOW_LINK` | Same as above, but the correct-parent account already exists at the same address (gap 3) | `PATCH` old account: **only** `chow_current_account = <existing id>` |
+| `DUPLICATE` | 2+ unresolved accounts at one location | `PATCH` losing copy: `duplicate_of_account = <kept id>`, `status = Inactive`, note |
+| `MOVE_CONTACT` | Active contact on an account being marked duplicate (gap 7) | `PATCH` contact `account_id = <kept id>` |
+| `CREATE` | `NO_CRM_ACCOUNT` | `POST` account under Bellhaven with website values + note |
+| `FLAG_REVIEW` | `NOT_ON_WEBSITE / UNKNOWN` | `PATCH status = Needs Review` + note |
+| `POSSIBLE_MATCH` | Name-only lookalike | **No CRM write.** Approve = "same facility" (writes a match override; the next run proposes the real change). Reject = "different facility" (override `none`; never asked again) |
+
+**One proposal per account-level decision.** Field fixes ride inside `REPARENT`; contact moves ride inside `DUPLICATE`. That way a reviewer can't approve half of one decision. Each run is checked to make sure no account appears in two proposals.
+
+**Facility groups**: all proposals for one website location form a group, applied kept-account first. If the kept account needs a change of ownership, the duplicates point at the **new** account. If the kept account's move is rejected, its duplicate proposals are held back until the next run.
+
+**Duplicate guard**: a losing copy where `needs_chow` is true becomes `CHOW_LINK` to the kept account, **never** `DUPLICATE`. A losing copy with `lifetime_revenue > 0` (but no AR) is marked Needs Review with a note rather than Inactive. That way an account with billing history is never inactivated by an automatic rule.
+
+**The change-of-ownership check (`needs_chow`)**: runs before **any** parent move, in either direction (into Bellhaven, or out of Bellhaven to a buyer).
+
+```python
+def needs_chow(acct) -> bool:
+    rev, ar = acct.get("lifetime_revenue"), acct.get("outstanding_ar")
+    if not isinstance(rev, (int, float)) or not isinstance(ar, (int, float)):
+        raise UnsafeFinancials(acct["account_id"])  # blank/unreadable never counts as 0; proposal is blocked
+    return rev > 0 and ar > 0
+```
+
+It runs twice: when proposing, and **again at approval** on a fresh read (money owed can go from $0 to positive in between).
+
+True → old account left **exactly as is** except `chow_current_account`: no note, no field fixes, no status change. The website values and the explanation note go on the new or linked account. False → move the account directly. Every move proposal shows the revenue, AR and which way the check went.
+
+**Which duplicate to keep (gap 7)**, first rule that separates them wins:
+1. Already under the correct parent
+2. Has billing history (`lifetime_revenue > 0`)
+3. Has a contact whose name equals the website's administrator
+4. Phone equals the website phone
+5. Has no parent (no other operator claims it)
+6. Lowest `account_id` (deterministic)
+
+If the kept account itself needs a parent move, `needs_chow` runs on it.
+
+**Notes** are appended, never overwritten: `[auto-reconcile YYYY-MM-DD] <reason> (proposal <id>)`.
+
+## 6. Re-run safety (gaps 4, 5)
+
+1. **Proposals come from comparing against the current CRM**, so applied changes produce no proposal next time.
+2. **Stable proposal ID** = hash of what the proposal *means*: type, target account ID or location slug, and the target values of the fields it changes. **Excluded:** the note text, dates, the not-yet-created account ID for `CHOW_NEW`/`CREATE`, and current CRM values. So an unrelated edit doesn't bring back a rejected item, and the ID doesn't change from day to day. If the *website* changes what we'd write, the ID changes and the item comes back for review, which is intended.
+3. **Decision log** `state/decisions.jsonl` (append-only, flushed after each line): `{proposal_id, outcome, reviewer, reason, ts, api_responses}`. **Only `applied` and `rejected` settle a proposal.** `approved_failed`, `partial` and `stale` don't, so those come back next run (a `partial` resumes from its last finished step).
+4. **Check before writing**: on approval, `apply.py` re-reads every account it will touch and compares it with the proposal's recorded "before". The comparison covers the fields being written **plus `parent_id`, `lifetime_revenue`, `outstanding_ar` and `status`**, and `needs_chow` is re-run. Any difference blocks the write and marks the proposal `stale`. The account is also re-read just before each step of a multi-step write, so notes are appended to the latest value.
+5. **Approve works only once**: Approve is a POST-only handler with a per-proposal lock; a second click while one is running is refused. Page loads never write.
+6. **Two-step change of ownership**: after the `POST`, the new account's ID is saved to the log *before* the second `PATCH`. A retry reuses it. As a backstop, before any `POST` we search by address under the target parent for an account we created (`created_by_candidate`).
+
+## 7. Review app
+
+Flask, one server-rendered page, no front-end build, runs on `localhost:5000`.
+
+- Queue grouped by class, then type. Each card shows:
+  - proposal type and confidence
+  - **current vs proposed** values, field by field
+  - **evidence**: the website record with a link to its page; match signals (address ✓ / phone ✓ / name score); ruled-out lookalikes; revenue / AR and the change-of-ownership outcome; contacts on the account; the duplicate ranking
+  - a link to the account in the CRM browser
+- **Approve** → runs the writes, shows the API responses inline, logs the decision. **Reject** → optional reason, logs the decision. Nothing writes outside the Approve handler.
+- Header counts: pending / approved / rejected / stale.
+
+## 8. Schedule
+
+**D10 (locked): a local cron job is the main schedule.** The decision log lives next to the review app, so there is exactly one copy.
+
+- `deploy/crontab.txt`: `0 6 * * * cd ~/Projects/Clipboard\ Sales\ Ops && ./run_daily.sh >> logs/daily.log 2>&1`
+- `.github/workflows/daily.yml`: the production-style alternative, documented but **not enabled**. `cron: "0 11 * * *"` (06:00 ET), `BH_TOKEN` from repo secrets. Moving to it means moving the decision log to one shared place (a small database, or a committed file the app pulls before every review session). The file explains this.
+- Neither one writes to the CRM. Writes happen only through approval in the app.
+- `.github/workflows/tests.yml` runs `pytest` on every push (see TESTING.md).
+
+## 9. Verification (checking the AI's work)
+
+- `tests/`: normalization, all four `needs_chow` cases, duplicate ranking, a two-run test (run twice → 0 new proposals; reject → still gone after a re-run), and a change-of-ownership re-run test (after `CHOW_NEW` is applied, nothing more is proposed for that facility).
+- **Independent cross-check**: a separate agent sorts the 35 locations and 29 Bellhaven accounts from the raw data only, without seeing this code. Disagreements with `classification.csv` are resolved by hand and recorded in `WRITEUP.md`.
+- `verify.py` after review: every approved write appears in a fresh pull; the old change-of-ownership accounts are unchanged apart from `chow_current_account` (compared with `raw/accounts.json`).
+
+## 10. Expected queue (from the validation pass; the pipeline must reproduce it)
+
+| Facility | Expected outcome |
+|---|---|
+| Marietta `001A34WFSUYHCRBLFT` (Cedar Trail, $51,250 / $3,800 owed) | `CHOW_NEW` |
+| Tiffin `001U6RW32TY0WSXZZB` (Cedar Trail, $84,000 / $12,400) | `CHOW_NEW` |
+| Sandusky `001SXSF4ELF0Z2LGDM` (Bellhaven, $130,000 / $5,200; not on website) | `CHOW_LINK` → Millstone Care of Sandusky `0017JP8Z1UQ763BVK3` |
+| Lima `001LGFPBJY4N9MB6KL` (Harborview, $47,000 / $0) | `REPARENT` |
+| Findlay `001UKEFGADQ8YCZ4YM` (no parent, $22,000 / $0) | `REPARENT` |
+| Zanesville `001H1JMVZWP46D5VUF` (Cedar Trail, $0) | `REPARENT` + rename |
+| Kettering: keep `0016KTS1UAWBRXS09J` (no parent); `001WR41PYNWXCAE2X4`, `001B7XZAA3AFALS9GP` | `REPARENT` + rename; 2× `DUPLICATE` |
+| Monroe: keep `001U1750VLVJAGG1S5`; `0011AB44D05WLA9HTX`, `00159PL81N38KM4FHM` | 2× `DUPLICATE` |
+| Erie: keep `001CVBBCSDM7YHN220`; `001BLYF02K97SZLZHH` | `DUPLICATE` |
+| Port Clinton: keep `001UELXDAKFRKB8932`; `001JD2MWRA74LTSN24` | `DUPLICATE` |
+| Owosso: keep `001EGU7BMJ942ZTRE6` (website phone + administrator Gloria Lambert); `001QU150PM4Z15UA71` | `DUPLICATE` + `MOVE_CONTACT` (Tricia Lindqvist) |
+| Riverbend Manor → Chagrin Falls; Sunny Acres → Willow Creek; Chesterton Senior Commons → Chesterton; Sycamore Ridge, Ashland, Grove City, Dayton names | `UPDATE` (name) |
+| Ashtabula (PO Box), Portsmouth (zip 45626→45662) | `UPDATE` (address) |
+| Union Square, Batavia, Carlisle PA, Amberly Manor (Hudson OH; the Colorado `0015D74ZLRY810RGY5` is ruled out) | `CREATE` |
+| Alliance `00116ETS45BL7DTQP7`, Coldwater `0016PVXH4B25HWR7QE` | `FLAG_REVIEW` (Needs Review) |
+| 9 Inactive accounts | no action (none match a website location) |
+
+## 11. Decisions
+
+| # | Decision | Recommendation | Status |
+|---|---|---|---|
+| D1 | Sandusky: link existing Millstone account vs create a new one | Link existing (`CHOW_LINK`) | **Pending** |
+| D2 | Alliance and Coldwater (not on website, no history) | Needs Review + note | **Pending** |
+| D3 | Old operators' $0 copies at a Bellhaven address (Monroe ×2, Erie, Port Clinton) | `DUPLICATE` of the Bellhaven account | **Pending** |
+| D4 | Kettering kept account | `0016KTS1UAWBRXS09J` (no parent) | **Pending** |
+| D5 | Cosmetic renames ("of"→"at", "The") | Propose the exact website name | **Pending** |
+| D6 | Phone numbers | Evidence only; website phone used on new accounts | **Pending** |
+| D7 | Care type with several offerings | Keep the CRM value if it's one of the offerings | **Pending** |
+| D8 | Contacts | Move contacts off duplicates only | **Pending** |
+| D9 | Demo reject | `POSSIBLE_MATCH` card for a lookalike (Union Square) | **Pending** |
+| D10 | Scheduler and decision-log home | Local cron is the main schedule; GH Actions file documented | **Locked (Quinn)** |
+| D11 | LLM inside the pipeline | None. AI is used to build and to cross-check | **Locked (Quinn)** |
+| D12 | Union Square | `CREATE` + `POSSIBLE_MATCH` card for `001GNU41AVXZRLLJ9P` | **Pending** |
+| D13 | Ashtabula PO Box | Update to the website street; old value kept in the note | **Pending** |
+| D14 | Sandbox data in the public repo | Keep it, and say in the README that it's fictional | **Pending** |
+
+## 12. Layout
+
+```
+config.py            normalization maps, care-type map, thresholds, duplicate ranking
+scrape.py pull.py match.py propose.py apply.py verify.py app.py
+run_daily.sh  deploy/crontab.txt  .github/workflows/daily.yml
+templates/review.html
+out/  state/decisions.jsonl  logs/  raw/ (frozen baseline)  tests/
+ARCHITECTURE.md  WRITEUP.md  README.md
+```
+
+## Open items
+
+- CRM browser URL (needed for links on each review card and for the demo). The public site doesn't link to it.
+
+## 13. Changes from the second validation pass (independent reviewer + own pass)
+
+| # | Hole | Fix | Where |
+|---|---|---|---|
+| R1 | A losing duplicate with billing history could be inactivated (e.g. the old Marietta account, if the change-of-ownership link failed) | Duplicate guard: `needs_chow` loser → `CHOW_LINK`; loser with revenue → Needs Review | §5 |
+| R2 | Note date and new account ID in the hash → IDs change daily, rejected items return | Hash only what the proposal means | §6.2 |
+| R3 | Money owed can change between proposal and approval | Re-run `needs_chow` at approval; blank financials block the write | §5, §6.4 |
+| R4 | A failed or stale approval was silenced forever | Only `applied` and `rejected` settle a proposal | §6.3 |
+| R5 | Flagged accounts excluded from matching → duplicate CREATE if they return | Excluded from proposing, not from matching | §4 |
+| R6 | Proposals unaware of each other (kept account needing a change of ownership; rejected move) | Facility groups, kept account applied first | §5 |
+| R7 | Zip typo → duplicate CREATE | street+city+state counts as a strong match too | §4 |
+| R8 | Double-click → two POSTs | POST-only approve plus a lock | §6.5 |
+| R9 | Hardcoded counts fail after approvals | Counts computed per run | §4 |
+| R10 | `pull.py` overwrote the frozen baseline | Pulls go to `out/` | §2 |
+| R11 | No way to override a match | `POSSIBLE_MATCH` + `match_overrides.json` | §4, §5 |
+| R12 | Half of a decision could be approved | One proposal per account-level decision | §5 |
+| R13 | Phone-only match too loose | Needs the city or name to agree | §4 |
+| R14 | Request body for writes undocumented | First build step: one test write (a note append) to confirm field names. Validation already probed: required `name`, status enum, mutable-field list | build |
