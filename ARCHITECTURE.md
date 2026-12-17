@@ -56,10 +56,14 @@ scrape.py ─► match.py ─► propose.py ─► app.py (review) ─► apply.
 
 **Classification (`out/classification.csv`)**, matching the brief's categories:
 
+Two separate columns: **`match_confidence`** (how sure the link is) and **`class`** (whether anything needs to change).
+
+`match_confidence`: `high` (street+zip or street+city+state), `medium` (phone plus city or name), `low` (name-only lookalike → `POSSIBLE_MATCH` card, never linked automatically).
+
 | Class | Meaning |
 |---|---|
-| `MATCH_OK` | One account, correct parent, no substantive differences |
-| `MATCH_NEEDS_FIX` | Matched, but wrong parent / outdated name / stale address / care type / duplicates present (sub-reasons listed) |
+| `MATCH_OK` | The brief's "confident match": linked, and **nothing** to write |
+| `MATCH_NEEDS_FIX` | Linked, and at least one fix is proposed. Sub-types (one or more): `parent`, `chow`, `name_outdated`, `name_variant`, `address`, `care_type`, `duplicate`. Rule: if the pipeline would write anything, it's here, and it goes through human approval |
 | `NO_CRM_ACCOUNT` | On the website, no CRM account at its address or phone |
 | `NOT_ON_WEBSITE` | Under the Bellhaven parent, no website location matches. Sub-reasons: `SOLD` (another operator's account at the same address) or `UNKNOWN` |
 
@@ -178,7 +182,7 @@ Flask, one server-rendered page, no front-end build, runs on `localhost:5000`.
 | D2 | Alliance and Coldwater (not on website, no history) | Needs Review + note | **Pending** |
 | D3 | Old operators' $0 copies at a Bellhaven address (Monroe ×2, Erie, Port Clinton) | `DUPLICATE` of the Bellhaven account | **Pending** |
 | D4 | Kettering kept account | `0016KTS1UAWBRXS09J` (no parent) | **Pending** |
-| D5 | Names that differ from the website | Rename all 9 to the exact website name. The 4 spelling variants (Sycamore Ridge, Ashland, Grove City, Dayton) are labelled `NAME_VARIANT` and classified as confident matches; the 5 outdated names (Chagrin Falls, Willow Creek, Chesterton, Zanesville, Kettering) are labelled `NAME_OUTDATED`. Address formatting differences are not changed | **Locked (Quinn)** |
+| D5 | Names that differ from the website | Rename all 9 to the exact website name. All 9 are classified `MATCH_NEEDS_FIX`: sub-type `name_variant` for the 4 spelling-only differences (Sycamore Ridge, Ashland, Grove City, Dayton), `name_outdated` for the other 5 (Chagrin Falls, Willow Creek, Chesterton, Zanesville, Kettering). Anything we'd write is a fix, and every fix goes through human approval. Address formatting differences are not changed | **Locked (Quinn)** |
 | D6 | Phone numbers | Evidence only; website phone used on new accounts | **Pending** |
 | D7 | Care type | Keep the CRM value if it's one of the offerings (0 cases today). New accounts get the mapped CRM value (Skilled Nursing / Memory Care / Assisted Living), never the raw website label | **Pending** |
 | D8 | Contacts | No contact writes; contacts used as evidence only. The contact left on the Owosso duplicate is named in the write-up as a next step | **Pending** |
