@@ -119,6 +119,7 @@ It runs twice: when proposing, and **again at approval** on a fresh read (money 
 True → old account left **exactly as is** except `chow_current_account`: no note, no field fixes, no status change. The website values and the explanation note go on the new or linked account. False → move the account directly. Every move proposal shows the revenue, AR and which way the check went.
 
 **Which duplicate to keep (gap 7)**, first rule that separates them wins:
+0. Active before Inactive
 1. Already under the correct parent
 2. Has billing history (`lifetime_revenue > 0`)
 3. Has a contact whose name equals the website's administrator

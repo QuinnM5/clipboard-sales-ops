@@ -184,8 +184,6 @@ def build(locations, accounts, contacts, overrides=None, today=None):
     for c in contacts:
         contacts_by_acct.setdefault(c["account_id"], []).append(c)
     m = match(locations, accounts, overrides)
-    if m["errors"]:
-        raise InvariantError("; ".join(m["errors"]))
 
     proposals, classification = [], []
 
@@ -204,6 +202,15 @@ def build(locations, accounts, contacts, overrides=None, today=None):
                "proposal_ids": [], "detail": ""}
         classification.append(row)
         linked = [(by_id[x["account_id"]], x) for x in entry["linked"]]
+        if slug in m["conflicts"]:
+            ids = m["conflicts"][slug]
+            p = add({"type": "BLOCKED", "target": f"conflict|{slug}", "subtypes": ["blocked"], "location_slug": slug,
+                     "account_id": ids[0], "confidence": None,
+                     "title": f"Blocked: '{loc['name']}' shares a CRM account with another website location",
+                     "summary": f"Account(s) {', '.join(ids)} match more than one website location and the names don't settle which. A person should decide; nothing is proposed.",
+                     "steps": [], "depends_on": [], "evidence": {"website": web, "lookalikes_ruled_out": []}})
+            row.update({"class": "MATCH_NEEDS_FIX", "fixes": ["blocked"], "proposal_ids": [p["id"]], "detail": "shared account"})
+            continue
 
         # ---------------- no CRM account yet
         if not linked:
@@ -363,8 +370,19 @@ def build(locations, accounts, contacts, overrides=None, today=None):
             continue
         av = _acct_view(a, contacts_by_acct)
         try:
-            if item["buyers"]:
-                buyer = by_id[sorted(item["buyers"])[0]]
+            if len(item["buyers"]) > 1:
+                names = ", ".join(f"{b} ({by_id[b]['name']})" for b in sorted(item["buyers"]))
+                p = add({
+                    "type": "FLAG_REVIEW", "target": a["account_id"], "subtypes": ["sold"],
+                    "location_slug": None, "account_id": a["account_id"], "confidence": None,
+                    "title": f"Needs Review: '{a['name']}' has several possible successor accounts",
+                    "summary": f"Not on the Bellhaven website; more than one other operator's account is at its address: {names}.",
+                    "steps": [_patch(a["account_id"], {"status": "Needs Review",
+                              "_reason": f"Not on Bellhaven website; several possible successors at same address: {names}"})],
+                    "depends_on": [], "evidence": {"account": av},
+                })
+            elif item["buyers"]:
+                buyer = by_id[item["buyers"][0]]
                 bv = _acct_view(buyer, contacts_by_acct)
                 chk = chow_check_text(a)
                 if needs_chow(a):
@@ -490,7 +508,8 @@ def queue_status(proposals, decisions=None):
     return queue
 
 
-def run(out_dir=config.OUT_DIR):
+def run(out_dir=None):
+    out_dir = out_dir or config.OUT_DIR
     load = lambda f: json.load(open(os.path.join(out_dir, f)))
     classification, proposals = build(load("locations.json"), load("crm_accounts.json"),
                                       load("crm_contacts.json"), state.load_overrides())

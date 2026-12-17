@@ -1,4 +1,5 @@
 """Golden regression, SOP and safety rules, re-run safety, and end-to-end approval against FakeCRM."""
+import ast
 import copy
 import json
 import os
@@ -125,21 +126,35 @@ def test_phone_is_never_written(locations, raw_accounts, raw_contacts):
 
 
 # ---------------------------------------------------------------- §0: nothing written without an approved card
+def _py_files():
+    for f in sorted(os.listdir(ROOT)):
+        if f.endswith(".py"):
+            yield f, ast.parse(open(os.path.join(ROOT, f)).read())
+
+
 def test_single_write_path():
+    """AST scan: no module but crm_write.py makes any .post/.patch/.put/.delete/.request call
+    (Flask route decorators like @app.post are not calls that send anything)."""
     offenders = []
-    for root, _, files in os.walk(ROOT):
-        if any(x in root for x in (".venv", "tests", ".git")):
-            continue
-        for f in files:
-            if f.endswith(".py") and f != "crm_write.py":
-                src = open(os.path.join(root, f)).read()
-                if re.search(r"requests\.(post|patch|put|delete|request)\b", src) or re.search(r"\.(post|patch)\(\s*config\.API", src):
-                    offenders.append(f)
+    for f, tree in _py_files():
+        decorators = {id(d) for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) for d in n.decorator_list}
+        for n in ast.walk(tree):
+            if (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                    and n.func.attr in ("post", "patch", "put", "delete", "request") and id(n) not in decorators):
+                if f != "crm_write.py":
+                    offenders.append(f"{f}:{n.lineno} .{n.func.attr}(")
     assert offenders == []
-    importers = [f for f in os.listdir(ROOT) if f.endswith(".py") and re.search(r"^import crm_write|^from crm_write", open(os.path.join(ROOT, f)).read(), re.M)]
+    importers, callers = [], []
+    for f, tree in _py_files():
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Import) and any(a.name == "crm_write" for a in n.names):
+                importers.append(f)
+            if isinstance(n, ast.ImportFrom) and n.module in ("crm_write", "apply"):
+                importers.append(f + " (from-import)")
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "approve" and f != "apply.py":
+                callers.append(f)
     assert importers == ["apply.py"]
-    callers = [f for f in os.listdir(ROOT) if f.endswith(".py") and f != "apply.py" and "apply.approve(" in open(os.path.join(ROOT, f)).read()]
-    assert callers == ["app.py"]
+    assert sorted(set(callers)) == ["app.py"]
 
 
 def test_write_client_refuses_without_approval(env, locations, raw_contacts):
@@ -175,15 +190,23 @@ def test_one_card_one_approval_and_dependencies(env, locations, raw_contacts):
 
 
 def test_daily_job_and_page_loads_never_write(env, locations, raw_contacts, monkeypatch, tmp_path):
+    """Runs the real daily job (pull -> scrape -> propose, via POST /run) and loads every page."""
     import app as review_app
-    props, q = queue(env, locations, raw_contacts)
+    import pull
+    import scrape as scrape_mod
+    from conftest import site_fetch
     out = tmp_path / "out"
     out.mkdir()
-    json.dump(props, open(out / "proposals.json", "w"))
-    json.dump([], open(out / "classification.json", "w"))
-    json.dump(env.snapshot(), open(out / "crm_accounts.json", "w"))
     monkeypatch.setattr(config, "OUT_DIR", str(out))
+    monkeypatch.setattr(pull, "main", lambda: [json.dump(env.snapshot(), open(out / "crm_accounts.json", "w")),
+                                               json.dump(raw_contacts, open(out / "crm_contacts.json", "w"))])
+    monkeypatch.setattr(scrape_mod, "http_fetch", site_fetch)
+    monkeypatch.setattr(scrape_mod.scrape, "__defaults__", (site_fetch,))
     c = review_app.app.test_client()
+    r = c.post("/run")
+    assert r.status_code == 302 and "FAILED" not in r.headers["Location"]
+    props = json.load(open(out / "proposals.json"))
+    assert len(props) == 31
     for url in ["/", "/classification", "/queue", "/activity"] + [f"/card/{p['id']}" for p in props]:
         assert c.get(url).status_code == 200
     assert env.writes == []

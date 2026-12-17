@@ -5,6 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 set -a; [ -f .env ] && source .env; set +a
 PY=${PY:-.venv/bin/python}
+mkdir -p logs out state
 echo "== $(date -u +%FT%TZ) daily run"
 $PY pull.py
 $PY scrape.py

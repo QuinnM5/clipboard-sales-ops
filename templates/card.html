@@ -153,6 +153,7 @@
   <form method="post" action="/card/{{ p.id }}/approve">
     <div class="small muted" style="margin-bottom:6px">Reviewer</div>
     <input type="text" name="reviewer" value="{{ reviewer_default }}" required placeholder="Your name">
+    <input type="hidden" name="calls_hash" value="{{ p.calls_hash }}">
     <button class="approve" {% if not p.approvable %}disabled{% endif %} onclick="this.disabled=true;this.form.submit()">Approve{% if p.steps %} and write{% endif %}</button>
   </form>
   <form method="post" action="/card/{{ p.id }}/reject">

@@ -49,6 +49,15 @@ def latest(path=None):
     return out
 
 
+def decided_card(proposal_id, path=None):
+    """The card as the reviewer saw it when deciding (stored in the approved/rejected record)."""
+    card = None
+    for r in records(path):
+        if r["proposal_id"] == proposal_id and r.get("card"):
+            card = r["card"]
+    return card
+
+
 def settled_ids(path=None):
     return {pid for pid, r in latest(path).items() if r["outcome"] in SETTLED}
 

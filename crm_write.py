@@ -26,8 +26,11 @@ def _http(method, path, body):
     token = os.environ.get("BH_TOKEN")
     if not token:
         raise WriteError(0, "BH_TOKEN is not set")
-    r = requests.request(method, config.API_URL + path, json=body, timeout=30,
-                         headers={"Authorization": f"Bearer {token}"})
+    try:
+        r = requests.request(method, config.API_URL + path, json=body, timeout=30,
+                             headers={"Authorization": f"Bearer {token}"})
+    except requests.RequestException as e:
+        raise WriteError(0, f"network error: {e}")
     try:
         data = r.json()
     except ValueError:
@@ -60,9 +63,13 @@ def send(proposal, step_index, body, log_path=None):
         raise NotApproved(f"card {proposal['id']}: calls differ from what the reviewer approved")
     step = proposal["steps"][step_index]
     expected = {k: v for k, v in step["body"].items()}
+    created = state.created_ids(proposal["id"], log_path)
     for k, v in expected.items():
         if isinstance(v, str) and v.startswith("{{"):
-            expected[k] = body.get(k)          # placeholder filled from an earlier step of this card
+            filled = created.get(v[2:-2])      # must be the ID an earlier step of THIS card created
+            if not filled:
+                raise NotApproved(f"card {proposal['id']} step {step_index + 1}: {v} has not been created yet")
+            expected[k] = filled
     if body != expected:
         raise NotApproved(f"card {proposal['id']} step {step_index + 1}: body differs from the approved card")
     path = step["path"]

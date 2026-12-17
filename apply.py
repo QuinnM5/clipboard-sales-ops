@@ -34,6 +34,7 @@ def find_created(body):
     """Backstop against double creation: an account we created earlier, same parent and address."""
     for a in LIST(body["name"]):
         if (a.get("created_by_candidate") and a.get("parent_id") == body["parent_id"]
+                and N.name_basic(a.get("name")) == N.name_basic(body["name"])
                 and N.street(a.get("billing_street")) == N.street(body["billing_street"])
                 and N.zip5(a.get("billing_zip")) == body["billing_zip"]):
             return a["account_id"]
@@ -72,7 +73,7 @@ def approve(proposal, reviewer, log_path=None):
 
         if proposal["type"] == "POSSIBLE_MATCH":
             state.append({"proposal_id": proposal["id"], "outcome": "approved", "reviewer": reviewer,
-                          "calls_hash": proposal["calls_hash"]}, log_path)
+                          "calls_hash": proposal["calls_hash"], "card": card_record(proposal)}, log_path)
             state.save_override(proposal["location_slug"], link=proposal["account_id"])
             state.append({"proposal_id": proposal["id"], "outcome": "applied", "reviewer": reviewer,
                           "responses": [], "detail": "match override saved; no CRM write"}, log_path)
@@ -85,7 +86,7 @@ def approve(proposal, reviewer, log_path=None):
             return {"outcome": "stale", "error": "The CRM changed since this card was built: " + "; ".join(stale)}
 
         state.append({"proposal_id": proposal["id"], "outcome": "approved", "reviewer": reviewer,
-                      "calls_hash": proposal["calls_hash"]}, log_path)
+                      "calls_hash": proposal["calls_hash"], "card": card_record(proposal)}, log_path)
 
         created = state.created_ids(proposal["id"], log_path)
         done = _done_steps(proposal["id"], log_path)
@@ -110,7 +111,7 @@ def approve(proposal, reviewer, log_path=None):
                     continue
             try:
                 status, data = crm_write.send(proposal, i, body, log_path)
-            except (crm_write.WriteError, crm_write.NotApproved) as e:
+            except Exception as e:                      # any failure is logged, never left dangling
                 _fail(proposal, reviewer, responses, f"step {i + 1}: {e}", log_path)
                 return {"outcome": "partial" if responses else "approved_failed", "responses": responses, "error": str(e)}
             rec = {"step": i + 1, "method": step["method"], "path": step["path"], "status": status, "response": data}
@@ -134,13 +135,25 @@ def approve(proposal, reviewer, log_path=None):
 def reject(proposal, reviewer, reason="", log_path=None):
     if not reviewer:
         raise crm_write.NotApproved("a reviewer name is required")
-    latest = state.latest(log_path).get(proposal["id"])
-    if latest and latest["outcome"] in state.SETTLED:
-        return {"outcome": latest["outcome"], "note": "already decided"}
-    if proposal["type"] == "POSSIBLE_MATCH":
-        state.save_override(proposal["location_slug"], rule_out=proposal["account_id"])
-    state.append({"proposal_id": proposal["id"], "outcome": "rejected", "reviewer": reviewer, "reason": reason}, log_path)
-    return {"outcome": "rejected"}
+    lock = _lock(proposal["id"])
+    if not lock.acquire(blocking=False):
+        raise Busy(f"card {proposal['id']} is being applied right now")
+    try:
+        latest = state.latest(log_path).get(proposal["id"])
+        if latest and latest["outcome"] in state.SETTLED:
+            return {"outcome": latest["outcome"], "note": "already decided"}
+        if proposal["type"] == "POSSIBLE_MATCH":
+            state.save_override(proposal["location_slug"], rule_out=proposal["account_id"])
+        state.append({"proposal_id": proposal["id"], "outcome": "rejected", "reviewer": reviewer, "reason": reason,
+                      "card": card_record(proposal)}, log_path)
+        return {"outcome": "rejected"}
+    finally:
+        lock.release()
+
+
+def card_record(p):
+    """What the reviewer decided on, kept in the log so verify and the UI work after re-runs."""
+    return {k: p.get(k) for k in ("id", "type", "title", "summary", "account_id", "location_slug", "steps", "calls_hash")}
 
 
 def _done_steps(pid, log_path):

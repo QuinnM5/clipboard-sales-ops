@@ -69,12 +69,29 @@ def match(locations, accounts, overrides=None):
                 linked.append({"account_id": a["account_id"], "confidence": c, "keys": k})
         if ov.get("link") and ov["link"] in by_id and ov["link"] not in [x["account_id"] for x in linked]:
             linked.append({"account_id": ov["link"], "confidence": "high", "keys": ["reviewer override"]})
-        for x in linked:
-            other = result["account_to_location"].get(x["account_id"])
-            if other:
-                result["errors"].append(f"account {x['account_id']} links to both {other} and {loc['slug']}")
-            result["account_to_location"][x["account_id"]] = loc["slug"]
         result["locations"][loc["slug"]] = {"loc": loc, "linked": linked, "lookalikes": []}
+
+    # One account matching several locations (e.g. two communities on one campus): keep the link only
+    # to the location with the same name; if that doesn't settle it, the locations go to a person (§0.8).
+    claims = {}
+    for slug, m in result["locations"].items():
+        for x in m["linked"]:
+            claims.setdefault(x["account_id"], []).append(slug)
+    result["conflicts"] = {}
+    for aid, slugs in claims.items():
+        if len(slugs) == 1:
+            result["account_to_location"][aid] = slugs[0]
+            continue
+        same_name = [s for s in slugs if N.name_equiv(by_id[aid]["name"]) == N.name_equiv(result["locations"][s]["loc"]["name"])]
+        for s in slugs:
+            if same_name == [s]:
+                result["account_to_location"][aid] = s
+            else:
+                result["locations"][s]["linked"] = [x for x in result["locations"][s]["linked"] if x["account_id"] != aid]
+                if len(same_name) != 1:
+                    result["conflicts"].setdefault(s, []).append(aid)
+        if len(same_name) != 1:
+            result["account_to_location"][aid] = slugs[0]   # recorded as covered; the cards are BLOCKED
 
     # Lookalikes: only accounts not linked anywhere; ruled-out ones come from reviewer overrides.
     for slug, m in result["locations"].items():
@@ -92,6 +109,7 @@ def match(locations, accounts, overrides=None):
         buyers = [
             b for b in facilities
             if b["account_id"] != a["account_id"]
+            and b["status"] == "Active" and not b.get("duplicate_of_account") and not b.get("chow_current_account")
             and b["parent_id"] not in ("", config.BELLHAVEN_PARENT_ID)
             and b["account_id"] not in result["account_to_location"]
             and confidence(keys(_as_loc(a), b)) == "high"

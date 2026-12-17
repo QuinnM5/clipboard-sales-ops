@@ -18,14 +18,14 @@ import state
 def main():
     live = {a["account_id"]: a for a in crm_read.get_all("accounts")}
     baseline = {a["account_id"]: a for a in json.load(open("raw/accounts.json"))}
-    proposals = {p["id"]: p for p in json.load(open(os.path.join(config.OUT_DIR, "proposals.json")))}
     problems, checked = [], 0
 
     for pid, rec in state.latest().items():
         if rec["outcome"] != "applied":
             continue
-        p = proposals.get(pid)
+        p = state.decided_card(pid)          # the calls the reviewer approved, from the log (survives re-runs)
         if not p:
+            problems.append(f"card {pid}: applied but its approved calls are not in the decision log")
             continue
         created = rec.get("created", {})
         for s in p["steps"]:

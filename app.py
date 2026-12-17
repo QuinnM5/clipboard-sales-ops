@@ -83,8 +83,14 @@ def queue_page():
 def card(pid):
     proposals, _, _, _ = data()
     p = next((x for x in proposals if x["id"] == pid), None)
-    if not p:
-        abort(404)
+    if not p:                                    # decided earlier and no longer rebuilt: show it from the log
+        c = state.decided_card(pid)
+        if not c:
+            abort(404)
+        latest = state.latest().get(pid, {})
+        p = {**c, "subtypes": [], "confidence": None, "evidence": {}, "before": {}, "depends_on": [],
+             "decision": latest.get("outcome"), "settled": latest.get("outcome") in state.SETTLED,
+             "waiting_on": [], "blocked_by": [], "approvable": False}
     accts = accounts_by_id()
     history = [r for r in state.records() if r["proposal_id"] == pid]
     result = None
@@ -101,6 +107,9 @@ def approve(pid):
     if not p:
         abort(404)
     reviewer = request.form.get("reviewer", "").strip()
+    if request.form.get("calls_hash") != p["calls_hash"]:
+        return redirect(url_for("card", pid=pid, done=1, outcome="refused",
+                                error="This card changed since you opened it (a pipeline run rebuilt it). Review it again before approving."))
     try:
         result = apply.approve(p, reviewer)
     except apply.Busy as e:
@@ -118,6 +127,8 @@ def reject(pid):
         abort(404)
     try:
         result = apply.reject(p, request.form.get("reviewer", "").strip(), request.form.get("reason", "").strip())
+    except apply.Busy as e:
+        result = {"outcome": "busy", "error": str(e)}
     except Exception as e:
         result = {"outcome": "error", "error": f"{type(e).__name__}: {e}"}
     return redirect(url_for("card", pid=pid, done=1, outcome=result.get("outcome"), error=str(result.get("error", ""))[:300]))
@@ -144,6 +155,9 @@ def activity():
     proposals, _, _, _ = data()
     by_id = {p["id"]: p for p in proposals}
     recs = [r for r in state.records() if r["outcome"] != "progress"]
+    for r in recs:
+        if r["proposal_id"] not in by_id and state.decided_card(r["proposal_id"]):
+            by_id[r["proposal_id"]] = state.decided_card(r["proposal_id"])
     return render_template("activity.html", recs=list(reversed(recs)), by_id=by_id)
 
 
