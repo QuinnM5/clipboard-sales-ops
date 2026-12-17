@@ -11,7 +11,7 @@ Make the CRM's Bellhaven hierarchy match the operator's website, and leave a rev
 | Does a location exist and belong to Bellhaven? Name, street, city, state, zip, care offerings | **Website** |
 | Account identity, billing history (`lifetime_revenue`, `outstanding_ar`), contacts | **CRM** |
 
-Phone numbers are **evidence only**, never proposed as changes. The brief's scraper field list leaves out phone, and a CRM phone may be a billing line.
+Phone numbers are **not used for matching and never written** (D6). They're shown on cards for reference only.
 
 ## 0. The rule above all others: nothing is written without an approved card
 
@@ -72,13 +72,13 @@ scrape.py ─► match.py ─► propose.py ─► app.py (review) ─► apply.
 
 Two separate columns: **`match_confidence`** (how sure the link is) and **`class`** (whether anything needs to change).
 
-`match_confidence`: `high` (street+zip or street+city+state), `medium` (phone plus city or name), `low` (name-only lookalike → `POSSIBLE_MATCH` card, never linked automatically).
+`match_confidence`: `high` (street+zip or street+city+state), `medium` (same name + same city + state), `low` (name-only lookalike → `POSSIBLE_MATCH` card, never linked automatically).
 
 | Class | Meaning |
 |---|---|
 | `MATCH_OK` | The brief's "confident match": linked, and **nothing** to write |
 | `MATCH_NEEDS_FIX` | Linked, and at least one fix is proposed. Sub-types (one or more): `parent`, `chow`, `name_outdated`, `name_variant`, `address`, `care_type`, `duplicate`. Rule: if the pipeline would write anything, it's here, and it goes through human approval |
-| `NO_CRM_ACCOUNT` | On the website, no CRM account at its address or phone |
+| `NO_CRM_ACCOUNT` | On the website, no CRM account at its address or with its name in its city |
 | `NOT_ON_WEBSITE` | Under the Bellhaven parent, no website location matches. Sub-reasons: `SOLD` (another operator's account at the same address) or `UNKNOWN` |
 
 **Completeness check (gap 8)**: every website location and every Bellhaven-parent account in *this run's* pull must appear exactly once, or the run fails. Counts are computed each run, never hardcoded (they change as approvals land).
@@ -94,12 +94,11 @@ Two separate columns: **`match_confidence`** (how sure the link is) and **`class
 | `CHOW_NEW` | Needs a parent move **and** the change-of-ownership check says yes, no account under the correct parent yet | 1. `POST` new account under the correct parent with website values + note. 2. `PATCH` old account: **only** `chow_current_account = <new id>` (gap 2) |
 | `CHOW_LINK` | Same as above, but the correct-parent account already exists at the same address (gap 3) | `PATCH` old account: **only** `chow_current_account = <existing id>` |
 | `DUPLICATE` | 2+ unresolved accounts at one location | `PATCH` losing copy: `duplicate_of_account = <kept id>`, `status = Inactive`, note |
-| `MOVE_CONTACT` | Active contact on an account being marked duplicate (gap 7) | `PATCH` contact `account_id = <kept id>` |
 | `CREATE` | `NO_CRM_ACCOUNT` | `POST` account under Bellhaven with website values + note |
 | `FLAG_REVIEW` | `NOT_ON_WEBSITE / UNKNOWN` | `PATCH status = Needs Review` + note |
 | `POSSIBLE_MATCH` | Name-only lookalike | **No CRM write.** Approve = "same facility" (writes a match override; the next run proposes the real change). Reject = "different facility" (override `none`; never asked again) |
 
-**One proposal per account-level decision.** Field fixes ride inside `REPARENT`; contact moves ride inside `DUPLICATE`. That way a reviewer can't approve half of one decision. Each run is checked to make sure no account appears in two proposals.
+**One proposal per account-level decision.** Field fixes ride inside `REPARENT`. (No contact writes at all, per D8.) That way a reviewer can't approve half of one decision. Each run is checked to make sure no account appears in two proposals.
 
 **Facility groups**: all proposals for one website location form a group, applied kept-account first. If the kept account needs a change of ownership, the duplicates point at the **new** account. If the kept account's move is rejected, its duplicate proposals are held back until the next run.
 
@@ -123,9 +122,10 @@ True → old account left **exactly as is** except `chow_current_account`: no no
 1. Already under the correct parent
 2. Has billing history (`lifetime_revenue > 0`)
 3. Has a contact whose name equals the website's administrator
-4. Phone equals the website phone
-5. Has no parent (no other operator claims it)
-6. Lowest `account_id` (deterministic)
+4. Has no parent (no other operator claims it)
+5. Lowest `account_id` (deterministic)
+
+(Phone is not a ranking signal, per D6.)
 
 If the kept account itself needs a parent move, `needs_chow` runs on it.
 
@@ -140,17 +140,32 @@ If the kept account itself needs a parent move, `needs_chow` runs on it.
 5. **Approve works only once**: Approve is a POST-only handler with a per-proposal lock; a second click while one is running is refused. Page loads never write.
 6. **Two-step change of ownership**: after the `POST`, the new account's ID is saved to the log *before* the second `PATCH`. A retry (only ever after a new human click, §0.5) reuses it. As a backstop, before any `POST` we search by address under the target parent for an account we created (`created_by_candidate`).
 
-## 7. Review app
+## 7. Review app (the visual for the demo video and the live walkthrough)
 
-Flask, one server-rendered page, no front-end build, runs on `localhost:5000`.
+Flask on `http://localhost:5000`, server-rendered pages, no front-end build. Every part of the system has something to show on screen:
 
-- Queue grouped by class, then type. Each card shows:
-  - proposal type and confidence
-  - **current vs proposed** values, field by field
-  - **evidence**: the website record with a link to its page; match signals (address ✓ / phone ✓ / name score); ruled-out lookalikes; revenue / AR and the change-of-ownership outcome; contacts on the account; the duplicate ranking
-  - a link to the account in the CRM browser
-- **Approve** → runs the writes, shows the API responses inline, logs the decision. **Reject** → optional reason, logs the decision. Nothing writes outside the Approve handler.
-- Header counts: pending / approved / rejected / stale.
+| Page | Shows | Why it matters in the demo |
+|---|---|---|
+| **Overview** `/` | Last run time; the brief's four buckets as counts (12 confident / 19 need a fix / 4 no CRM account / 3 not on website); queue counts (pending / approved / rejected / blocked); **Run pipeline now** button | One-screen summary; the button shows a re-run live |
+| **Classification** `/classification` | All 35 website locations plus the Bellhaven accounts missing from the site: class, match confidence, fix sub-types, linked account (link to the CRM browser), lookalikes ruled out | Shows matching and classification, the brief's second requirement |
+| **Review queue** `/queue` | One card per proposal, grouped by type, with filters | The heart of the demo |
+| **Card** `/card/<id>` | Plain-English summary; **current vs proposed** side by side with changed fields highlighted; evidence (website record + link to its page, match keys, billing figures and the change-of-ownership check spelled out, contacts, duplicate ranking, lookalikes ruled out); **the exact API calls** (method, endpoint, JSON body incl. note text); Approve / Reject (with reason) | Proposals, evidence, approve, reject |
+| **Activity** `/activity` | Every decision: who, when, outcome, API responses, link to the changed account in the CRM browser | Shows the change landing, then click through to the CRM browser |
+
+Behaviour:
+- **Approve** → runs the writes (§0), shows the API responses on the card, and links straight to the account in the CRM browser so the change can be shown landing. **Reject** → asks for an optional reason and logs it. Nothing writes outside the Approve handler.
+- **Run pipeline now** runs the same read-only daily job (pull → scrape → match → propose) and reports "N new proposals, M already decided". Running it a second time on camera shows **0 new proposals**, which demonstrates re-run safety.
+- Cards waiting on another card show "waiting on …" with a link; their Approve button is disabled.
+- **Token safety on camera:** the app never shows the token. CRM browser links open in a new tab; crop or zoom past the address bar when recording.
+
+### Demo script (~2 minutes)
+1. **Overview** (10s): the four buckets, the queue.
+2. **Classification** (15s): scroll the 35 locations; point out Riverbend Manor matched by address despite its outdated name.
+3. **Card: Marietta change of ownership** (30s): $51,250 revenue + $3,800 owed → old account kept, new account created, the exact two API calls. **Approve.**
+4. **Card: Union Square lookalike** (20s): different street, administrator and operator. **Reject** with a reason.
+5. **Card: Lima parent move** (15s): $47,000 revenue but $0 owed → direct move. **Approve.**
+6. **CRM browser** (20s): the new Bellhaven of Marietta, the old account's change-of-ownership pointer, Lima now under Bellhaven (the parent's child list goes from 29 to 30).
+7. **Run pipeline now** (10s): 0 new proposals; decided items don't come back.
 
 ## 8. Schedule
 
@@ -181,7 +196,7 @@ Flask, one server-rendered page, no front-end build, runs on `localhost:5000`.
 | Monroe: keep `001U1750VLVJAGG1S5`; `0011AB44D05WLA9HTX`, `00159PL81N38KM4FHM` | 2× `DUPLICATE` |
 | Erie: keep `001CVBBCSDM7YHN220`; `001BLYF02K97SZLZHH` | `DUPLICATE` |
 | Port Clinton: keep `001UELXDAKFRKB8932`; `001JD2MWRA74LTSN24` | `DUPLICATE` |
-| Owosso: keep `001EGU7BMJ942ZTRE6` (website phone + administrator Gloria Lambert); `001QU150PM4Z15UA71` | `DUPLICATE` + `MOVE_CONTACT` (Tricia Lindqvist) |
+| Owosso: keep `001EGU7BMJ942ZTRE6` (its contact Gloria Lambert is the website's administrator); `001QU150PM4Z15UA71` | `DUPLICATE` (no contact move, D8) |
 | Riverbend Manor → Chagrin Falls; Sunny Acres → Willow Creek; Chesterton Senior Commons → Chesterton; Sycamore Ridge, Ashland, Grove City, Dayton names | `UPDATE` (name) |
 | Ashtabula (PO Box), Portsmouth (zip 45626→45662) | `UPDATE` (address) |
 | Union Square, Batavia, Carlisle PA, Amberly Manor (Hudson OH; the Colorado `0015D74ZLRY810RGY5` is ruled out) | `CREATE` |
